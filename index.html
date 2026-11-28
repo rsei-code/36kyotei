@@ -224,6 +224,8 @@ body[data-mode=genba] .admin-only, body[data-mode=admin] .genba-only{display:non
 #login .lnk{background:none;border:none;color:#2f7f34;padding:0;font-size:12px;text-decoration:underline}
 #login label.keep{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;color:#3d3d3a;cursor:pointer}
 #login label.keep input{width:16px;height:16px;padding:0;accent-color:#42a848;margin:0}
+a.appLink{color:#2f7f34;font-weight:700;text-decoration:none;border:1px solid #bfdcc1;border-radius:6px;padding:3px 8px;background:#f1f8f1;font-size:12px;white-space:nowrap}
+a.appLink:hover{background:#e3f2e4}
 #login .lfoot{margin-top:16px;font-size:11px;color:#898781}
 .form label{display:block;font-size:12px;color:var(--ink-2);margin:12px 0 4px}
 .form input{width:100%;padding:8px 10px}
@@ -248,6 +250,7 @@ body[data-mode=genba] .admin-only, body[data-mode=admin] .genba-only{display:non
     <div class="spacer"></div>
     <div class="user">
       <span id="userName"></span>
+      <a class="appLink" href="./shift/" title="シフト作成を開きます（ログインはそのまま）">シフト作成 →</a>
       <button class="lnkbtn" id="btnPw">パスワード変更</button>
       <button class="lnkbtn" id="btnLogout">ログアウト</button>
     </div>
@@ -445,9 +448,17 @@ function applyData(d){
   fillConf();render();
 }
 function showLogin(msg){isAdmin=false;document.body.dataset.mode='genba';ssDel();token=null;user=null;store={months:{}};results=[];curMonth=null;try{render()}catch(e){}$('#login').style.display='flex';$('#lErr').textContent=msg||'';$('#lErr').style.color=msg==='ログアウトしました。'?'#52514e':'';$('#lPw').value='';$('#modalBg').style.display='none';let kept=null;try{kept=localStorage.getItem('k36_no')}catch(e){}$('#lKeep').checked=!!kept;$('#lNo').value=kept||'';setTimeout(()=>(kept?$('#lPw'):$('#lNo')).focus(),50)}
-function ssGet(){try{return sessionStorage.getItem('k36_token')}catch(e){return null}}
-function ssSet(t){try{sessionStorage.setItem('k36_token',t)}catch(e){}}
-function ssDel(){try{sessionStorage.removeItem('k36_token')}catch(e){}}
+// ログインはシフト作成と共通（同じ rsei-code.github.io の中で共有）。片方でログインすれば、もう片方もパスワードなしで開ける
+const TOKEN_KEY='masuda_token';
+function ssGet(){try{return localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem('k36_token')}catch(e){return null}}
+function ssSet(t){try{localStorage.setItem(TOKEN_KEY,t);sessionStorage.removeItem('k36_token')}catch(e){}}
+function ssDel(){try{localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem('k36_token')}catch(e){}}
+// 別のタブ（シフト作成を含む）でログアウト・ログインしたとき
+window.addEventListener('storage',e=>{
+  if(e.key!==TOKEN_KEY)return;
+  if(!e.newValue&&token){token=null;showLogin('別の画面でログアウトしました。')}
+  else if(e.newValue&&!token&&$('#login').style.display!=='none')location.reload();
+});
 async function afterLogin(res){
   token=res.token;user=res.user;ssSet(token);
   $('#userName').textContent=user.name+'（'+(user.role==='人事'?'人事・労務':'現場')+'）';
