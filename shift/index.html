@@ -56,6 +56,12 @@ a.appLink svg{width:18px;height:18px;flex:none}
 #login label.keep{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;color:#3d3d3a;cursor:pointer}
 #login label.keep input{width:16px;height:16px;padding:0;accent-color:#42a848;margin:0}
 #login .lfoot{margin-top:16px;font-size:11px;color:#898781;text-align:center}
+body.locked #btnPdf,body.locked #btnCsv,body.locked .orgPick{pointer-events:none;opacity:.35}
+#soon{position:fixed;left:0;right:0;bottom:0;top:58px;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(235,235,230,.55);backdrop-filter:grayscale(1) blur(1.5px);-webkit-backdrop-filter:grayscale(1) blur(1.5px)}
+.soonCard{background:#fff;color:#0b0b0b;border:1px solid #e2e1dc;border-radius:16px;padding:34px 40px;max-width:520px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.15)}
+.soonTag{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:40px;line-height:1.1;color:#52514e;margin-bottom:10px}
+.soonCard h2{margin:0 0 8px;font-size:20px}.soonCard p{margin:0 0 18px;color:#52514e;font-size:14px;line-height:1.8}
+.soonBack{display:inline-block;background:#42a848;color:#fff;font-weight:700;text-decoration:none;border-radius:999px;padding:10px 22px}
 #boot{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;background:var(--page);color:var(--ink-2);font-size:14px}
 .impcard{max-width:640px;margin:40px auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px}
 .memadd{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:8px 0}
@@ -322,6 +328,10 @@ details>summary{cursor:pointer}
 <script>
 /* ===== サーバー（36協定レポートと同じ Apps Script）との通信・ログイン共有 ===== */
 const API_URL='https://script.google.com/macros/s/AKfycby3AT8zW9LmYXrReV3V9yZB1oBuAM6aRdyOs32A7cP8G8LCtQMjx5Mh7Vfi9Ooob4Ii0Q/exec';
+/* 現場（権限「現場」）への公開スイッチ。
+   true の間は、現場の人がログインすると「Coming soon」を表示し、操作・保存はできない（人事はふだんどおり使える）。
+   部署への確認が済んだら false に変えるだけで、現場の人も使えるようになる。 */
+const GENBA_LOCK=true;
 const TOKEN_KEY='masuda_token';   // 36協定レポートと共通。同じ rsei-code.github.io の中なら、片方でログインすればもう片方も入れる
 const Net={token:null,user:null,admin:false,loaded:new Set(),rowSnap:new Map(),confSnap:{},memSnap:new Map(),timer:null,inflight:false,again:false,state:'saved',onLogin:null};
 function tokGet(){try{return localStorage.getItem(TOKEN_KEY)}catch(e){return null}}
@@ -379,8 +389,17 @@ async function boot(){
   if(ui.uno!==b.user.no)ui={mk};   // 別の人が使っていたパソコンなら、前の人の表示設定は使わない
   window.S={v:1,members:b.members,kinds:b.kinds,hol:b.hol,deptKinds:b.deptKinds,alias:b.alias,events:b.events,pdfOff:b.pdfOff,defk:b.defk,
     months:{},filled:{},base:{},disp:{},opt:{sun:true,pat:false,ot:false,showOt:false},ui:Object.assign(ui,{mk}),kv:9,stableCodes:true,fix70:1,codeNat:1,fix523:1};
+  Net.readOnly=GENBA_LOCK&&!b.admin;
   Net.merge(b.data);Net.snapConf();Net.snapMembers();
   startApp();
+  if(Net.readOnly)showComingSoon();
+}
+function showComingSoon(){
+  document.body.classList.add('locked');
+  const d=document.createElement('div');d.id='soon';
+  d.innerHTML='<div class="soonCard"><div class="soonTag">Coming soon</div><h2>準備中です</h2><p>総務課にてアプリケーションの開発中です。<br>正式に使用可能になりましたらお知らせしますので、<br>もうしばらくお待ちください。</p><a class="soonBack" href="../">36協定レポートに戻る</a></div>';
+  document.body.appendChild(d);
+  const fit=()=>{const h=document.querySelector('header');d.style.top=(h?h.offsetHeight:0)+'px'};fit();window.addEventListener('resize',fit);
 }
 function showImport(b){
   const el=document.createElement('div');el.className='impcard';
@@ -424,12 +443,14 @@ Net.collect=function(){
 };
 Net.dirty=function(){const c=Net.collect();return !!(c.rows.length||c.conf.length||c.mem.list.length||c.mem.removed.length)};
 Net.schedule=function(){
+  if(Net.readOnly)return true;
   try{localStorage.setItem('shift_ui',JSON.stringify(Object.assign({},S.ui,{uno:Net.user&&Net.user.no})))}catch(e){}
   clearTimeout(Net.timer);Net.timer=setTimeout(()=>Net.flush(),900);
   if(Net.state!=='err'&&Net.state!=='saving')Net.setState('dirty');return true;
 };
 Net.flush=async function(){
   clearTimeout(Net.timer);
+  if(Net.readOnly)return;
   if(Net.inflight){Net.again=true;return Net.inflight}
   if(!Net.token)return;
   const c=Net.collect();
