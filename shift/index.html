@@ -38,8 +38,9 @@ header .dot.saving{background:var(--warning)}header .dot.err{background:var(--cr
 #saveState{font-size:11px;color:var(--muted);white-space:nowrap;min-width:52px}#saveState.err{color:var(--critical);font-weight:700}
 .user{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);white-space:nowrap}
 .lnkbtn{background:none;border:none;color:var(--accent);padding:0 2px;font-size:12px;height:auto;cursor:pointer;text-decoration:underline}
-a.appLink{color:#2f7f34;font-weight:700;text-decoration:none;border:1px solid #bfdcc1;border-radius:6px;padding:4px 8px;background:#f1f8f1}
-a.appLink:hover{background:#e3f2e4}
+a.appLink{display:inline-flex;align-items:center;gap:7px;background:#42a848;color:#fff;font-weight:700;font-size:14px;text-decoration:none;border-radius:999px;padding:0 16px 0 13px;height:36px;white-space:nowrap;box-shadow:0 2px 6px rgba(66,168,72,.35);margin-left:4px}
+a.appLink:hover{background:#368f3b}
+a.appLink svg{width:18px;height:18px;flex:none}
 #login{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#f4faf4 0%,#ffffff 45%,#eef6ef 100%)}
 #login .lwrap{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center}
 #login .brand{margin-bottom:22px}#login .brand img{display:block;height:24px;width:auto}
@@ -242,7 +243,7 @@ details>summary{cursor:pointer}
     <button id="btnPdf" title="表示中の部署のシフト表を、A4横1枚のPDFにします（全部署を表示中なら部署ごとに1枚ずつ）">配布用PDF</button>
     <button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員・1か月分">勤怠取り込み</button>
     <div class="seg sm" id="modeSeg" role="tablist" aria-label="画面の切替"><button data-mode="genba">現場</button><button data-mode="admin" title="人事・労務管理者">人事・労務</button></div>
-    <div class="user"><span id="userName"></span><a class="appLink" href="../" title="36協定 時間外労働レポートを開きます（ログインはそのまま）">36協定レポート →</a><button class="lnkbtn" id="btnLogout">ログアウト</button></div>
+    <div class="user"><span id="userName"></span><a class="appLink" href="../" title="36協定 時間外労働レポートを開きます（ログインはそのまま）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>36協定レポート<span style="font-size:15px">→</span></a><button class="lnkbtn" id="btnLogout">ログアウト</button></div>
   </div>
 </header>
 
