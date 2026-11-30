@@ -95,14 +95,18 @@ main{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
 .spBars .bar{width:100%;max-width:34px;border-radius:3px 3px 0 0;min-height:2px}
 .spBars .l{font-size:11px;color:var(--ink-2);margin-top:3px;white-space:nowrap}
 @media (max-width:700px){.kpi.spc{grid-column:span 1}}
+/* KPI：1段目＝人数（単月／年度累計）、2段目＝平均・合計・特別条項 */
+#kpis,#gKpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 @media (min-width:1200px){
-  #kpis,#gKpis{grid-template-columns:repeat(4,minmax(0,.8fr)) repeat(2,minmax(0,1.15fr)) minmax(0,1.45fr);gap:10px}
-  :is(#kpis,#gKpis) .kpi .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  :is(#kpis,#gKpis) .kpi{padding:12px}
-  :is(#kpis,#gKpis) .kpi.spc{grid-column:auto}
-  :is(#kpis,#gKpis) .rows2 b{font-size:18px}
-  :is(#kpis,#gKpis) .spBars{gap:4px}
+  #kpis,#gKpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+.kpi.lv{border-left:4px solid var(--c)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 6px}
+.pair>div{background:var(--b);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:8px;padding:5px 10px 4px}
+.pair span{display:block;font-size:11px;color:var(--ink-2);white-space:nowrap}
+.pair b{display:block;font-size:26px;font-weight:700;line-height:1.25}
+.pair b small{font-size:12px;font-weight:500;color:var(--ink-2);margin-left:3px}
+.pair b.z{color:var(--muted);font-weight:500}
 #drop.over{border-color:var(--accent);background:var(--surface-2)}
 #drop strong{color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;justify-content:center}
@@ -380,6 +384,7 @@ a.appLink .arw{font-size:15px;margin-left:1px}
       数値はすべて <b>残業時間 ＋ 休日労働時間</b>（勤怠システムの「月間残業時間＋月間休日労働時間」と同じ）です。<br>
       <b>正常</b>：月40時間以下　<b>注意</b>：月40時間超　<b>超過(45h超)</b>：月45時間超（特別条項の適用。年6回まで）<br>
       <b>超過(80h超)</b>：月80時間超、または上限に抵触（月100時間以上、2〜6か月平均80時間超、年720時間超、45時間超が年7回以上）<br>
+      上部の人数の「年度累計」は、協定年度の起算月から対象月までに1回以上その判定になった人数です（同じ人は1名として数えます）。<br>
       時間数・回数は人事画面の「設定」の値に従います。年度累計と2〜6か月平均は、登録済みの月だけで計算します（不足がある場合は画面上部に表示）。
     </div>
   </div>
@@ -651,7 +656,7 @@ function render(){
   if(!curMonth||!store.months[curMonth]) curMonth=months[months.length-1];
   $('#monthSel').innerHTML=months.slice().reverse().map(k=>`<option value="${k}" ${k===curMonth?'selected':''}>${mlabel(k)}</option>`).join('');
   $('#mPrev').disabled=months.indexOf(curMonth)<=0;$('#mNext').disabled=months.indexOf(curMonth)>=months.length-1;
-  results=compute(curMonth);curRes=results.filter(r=>!r.retired);
+  lvCache={};results=lvCache[curMonth]=compute(curMonth);curRes=results.filter(r=>!r.retired);
   showHok=results.some(r=>r.hok>0);
   renderAlerts();renderSummary();renderOrg();renderAnnualAdmin();renderGenba();renderDataInfo();
 }
@@ -669,15 +674,31 @@ function renderAlerts(){
   if(prev.length) msgs.push(`前月以前のデータ（${prev.slice().reverse().map(mshort).join('・')}）が未読込のため、2〜6か月平均は計算できる期間のみ判定しています。`);
   $('#alerts').innerHTML=msgs.map(m=>`<div class="alert">${esc(m)}</div>`).join('');
 }
+// 月ごとの判定結果（render のたびに作り直す）
+let lvCache={};
+function monthRes(m){return lvCache[m]||(lvCache[m]=compute(m))}
+// 人数の箱（単月／年度累計）。年度累計＝起算月〜対象月に1回以上その判定になった人の実人数
+function lvlBoxes(nowRows,pred,first){
+  const fy=fyMonths(curMonth), upto=fy.slice(0,fy.indexOf(curMonth)+1);
+  const cm=[0,0,0,0]; nowRows.forEach(r=>cm[r.lvl]++);
+  const ys=[new Set(),new Set(),new Set(),new Set()];
+  upto.forEach(m=>{if(store.months[m])monthRes(m).forEach(r=>{if(!r.retired&&pred(r))ys[r.lvl].add(r.no)})});
+  const inFy=results.filter(pred).length;
+  const ytip=`${mlabel(fy[0])}〜${mlabel(curMonth)}に1回以上該当した人数（同じ人は1名として数える）`;
+  const v=n=>`<b class="num ${n?'':'z'}">${n}<small>名</small></b>`;
+  const box=(c,b,label,foot,m,y,mL,yL,yT)=>`<div class="kpi lv" style="--c:${c};--b:${b}"><div class="label">${label}</div><div class="pair"><div><span>${mL}</span>${v(m)}</div><div title="${esc(yT)}"><span>${yL}</span>${v(y)}</div></div><div class="foot">${foot}</div></div>`;
+  const dot=c=>`<span class="dot" style="background:${c}"></span>`;
+  const ms=`単月（${mshort(curMonth)}）`;
+  return box('var(--border)','var(--surface-2)',first.label,first.foot,nowRows.length,inFy,`${mshort(curMonth)}時点`,'年度の在籍者',`${fyName()}に1か月でも在籍した人数（退職者を含む）`)+
+    box('var(--over)','var(--over-bg)',dot('var(--over)')+`超過（${conf.avg}h超）`,'産業医との面談が必要',cm[3],ys[3].size,ms,'年度累計',ytip)+
+    box('var(--critical)','var(--critical-bg)',dot('var(--critical)')+`超過（${conf.month}h超）`,`特別条項の適用（年${conf.spCount}回まで）`,cm[2],ys[2].size,ms,'年度累計',ytip)+
+    box('var(--warning)','var(--warning-bg)',dot('var(--warning)')+`注意（${conf.warn}h超）`,'残業の抑制を検討',cm[1],ys[1].size,ms,'年度累計',ytip);
+}
 function renderSummary(){
-  const n=curRes.length, c=[0,0,0,0]; curRes.forEach(r=>c[r.lvl]++);
   const a=aggT(()=>true);
   const two=(x,y)=>`<div class="rows2"><div><span>単月</span><b class="num">${x}</b></div><div><span>年間累計</span><b class="num">${y}</b></div></div>`;
   $('#kpis').innerHTML=`
-    <div class="kpi"><div class="label">対象者（${mshort(curMonth)}時点）</div><div class="value num">${n}<small>名</small></div><div class="foot">役員・除外設定を除く</div></div>
-    <div class="kpi"><div class="label"><span class="dot" style="background:var(--over)"></span>超過（${conf.avg}h超）</div><div class="value num">${c[3]}<small>名</small></div><div class="foot">月${conf.avg}h超・上限抵触など</div></div>
-    <div class="kpi"><div class="label"><span class="dot" style="background:var(--critical)"></span>超過（${conf.month}h超）</div><div class="value num">${c[2]}<small>名</small></div><div class="foot">特別条項の適用（年${conf.spCount}回まで）</div></div>
-    <div class="kpi"><div class="label"><span class="dot" style="background:var(--warning)"></span>注意（${conf.warn}h超）</div><div class="value num">${c[1]}<small>名</small></div><div class="foot">残業の抑制を検討</div></div>
+    ${lvlBoxes(curRes,()=>true,{label:'対象者',foot:'役員・除外設定を除く'})}
     <div class="kpi"><div class="label">1人あたり平均（残業＋休日）</div>${two(hm(a.mAvg),hm(a.yAvg))}</div>
     <div class="kpi"><div class="label">全体の合計（残業＋休日）</div>${two(hm(a.mSum),hm(a.ySum))}</div>
     ${spCountBox(curRes,'admin')}`;
@@ -1021,14 +1042,10 @@ function renderGenba(){
   const last=new Date(+curMonth.slice(0,4),+curMonth.slice(5),0).getDate();
   $('#gAlerts').innerHTML=M.maxDay<last?`<div class="alert">${mlabel(curMonth)}は${M.maxDay}日までのデータです（月の途中の値）。</div>`:'';
   const now=all.filter(r=>!r.retired);
-  const c=[0,0,0,0];now.forEach(r=>c[r.lvl]++);
   const a=aggT(e=>inOrg(e,gOrg));
   const two=(x,y)=>`<div class="rows2"><div><span>単月</span><b class="num">${x}</b></div><div><span>年間累計</span><b class="num">${y}</b></div></div>`;
   $('#gKpis').innerHTML=`
-    <div class="kpi"><div class="label">メンバー（${mshort(curMonth)}時点）</div><div class="value num">${now.length}<small>名</small></div><div class="foot">${esc(gOrg.split(SEP).slice(-1)[0]||'')}</div></div>
-    <div class="kpi"><div class="label"><span class="dot" style="background:var(--over)"></span>超過（${conf.avg}h超）</div><div class="value num">${c[3]}<small>名</small></div><div class="foot">産業医との面談が必要</div></div>
-    <div class="kpi"><div class="label"><span class="dot" style="background:var(--critical)"></span>超過（${conf.month}h超）</div><div class="value num">${c[2]}<small>名</small></div><div class="foot">年${conf.spCount}回まで</div></div>
-    <div class="kpi"><div class="label"><span class="dot" style="background:var(--warning)"></span>注意（${conf.warn}h超）</div><div class="value num">${c[1]}<small>名</small></div><div class="foot">残業の抑制を検討</div></div>
+    ${lvlBoxes(now,r=>!!gOrg&&inOrg(r,gOrg),{label:'メンバー',foot:esc(gOrg.split(SEP).slice(-1)[0]||'')})}
     <div class="kpi"><div class="label">1人あたり平均（残業＋休日）</div>${two(hm(a.mAvg),hm(a.yAvg))}</div>
     <div class="kpi"><div class="label">部署合計（残業＋休日）</div>${two(hm(a.mSum),hm(a.ySum))}</div>
     ${spCountBox(now,'genba')}`;
