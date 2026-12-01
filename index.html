@@ -99,8 +99,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
 #kpis,#gKpis{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 @media (min-width:1200px){
   #kpis,#gKpis{grid-template-columns:repeat(5,minmax(0,1fr))}
-  #kpis .kpi.spc{grid-column:span 2}
-  #gKpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  :is(#kpis,#gKpis) .kpi.spc{grid-column:span 2}
 }
 .kpi.lv{border-left:4px solid var(--c)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 6px}
@@ -1119,13 +1118,17 @@ function renderGenba(){
   const last=new Date(+curMonth.slice(0,4),+curMonth.slice(5),0).getDate();
   $('#gAlerts').innerHTML=M.maxDay<last?`<div class="alert">${mlabel(curMonth)}は${M.maxDay}日までのデータです（月の途中の値）。</div>`:'';
   const now=all.filter(r=>!r.retired);
-  $('#gKpis').innerHTML=lvlBoxes(now,r=>!!gOrg&&inOrg(r,gOrg),{label:'メンバー',foot:esc(gOrg.split(SEP).slice(-1)[0]||'')},'genba',true);
-  bindLvBoxes($('#gKpis'),'genba');
+  const inG=e=>!!gOrg&&inOrg(e,gOrg);
+  $('#gKpis').innerHTML=lvlBoxes(now,inG,{label:'メンバー',foot:esc(gOrg.split(SEP).slice(-1)[0]||'')},'genba')+
+    avgBox('部署平均',aggT(inG))+avgBox('日本人平均',aggT((e,no)=>inG(e)&&!isForeign(no)))+avgBox('外国人平均',aggT((e,no)=>inG(e)&&isForeign(no)))+
+    spCountBox(now,'genba');
+  bindSpTips($('#gKpis'),'genba');bindLvBoxes($('#gKpis'),'genba');
   annLegend();
   $('#gHead').innerHTML=headBox();
   const rows=all;
   $('#gAnnual').innerHTML=rows.length?annualHTML(rows):'<div class="empty">この部署の対象者はいません</div>';
   $('#gHelp').innerHTML=`<b>判定の顔</b>：<span class="face">${FACE_ANGRY}</span> ${fyName()}中に月${conf.month}時間超が1度でもある人　<span class="face">${FACE_HAPPY}</span> ${fyName()}中に1度もない人<br>
+    <b>部署平均・日本人平均・外国人平均</b>：この部署の在籍者1人あたりの「残業＋休日労働」。年間累計は各月の1人あたり平均の合計です（外国人は従業員番号5000番以降）。<br>
     <b>表の数字</b>：月ごとの「残業時間＋休日労働時間」です。<b>残り</b>：年間の上限（${conf.spYear}時間）までの残り時間。<b>超過回数</b>：月${conf.month}時間を超えた月の数（年${conf.spCount}回まで。1回以上で赤字）。灰色の月は在籍していない月（退職など）です。<br>
     ${badge(0)} ${conf.warn}時間以下　${badge(1)} ${conf.warn}時間超　${badge(2)} ${conf.month}時間超（特別条項の適用）　${badge(3)} ${conf.avg}時間超、または上限に抵触（月${conf.spMonth}時間以上、2〜6か月平均${conf.avg}時間超、年${conf.spYear}時間超、${conf.month}時間超が年${conf.spCount + 1}回以上）`;
 }
@@ -1204,3 +1207,4 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
+
