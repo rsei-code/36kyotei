@@ -115,6 +115,10 @@ main{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
 .pair .more{font-style:normal;float:right;color:var(--accent);font-size:11px}
 .kpi.wide{grid-column:span 2}
 @media (max-width:700px){.kpi.wide{grid-column:span 1}}
+:is(#kpis,#gKpis) .kpi .label{font-size:14.5px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+:is(#kpis,#gKpis) .kpi .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;gap:7px}
+:is(#kpis,#gKpis) .kpi .label small{font-size:12px;font-weight:500;color:var(--ink-2);letter-spacing:0;margin-left:-5px}
+:is(#kpis,#gKpis) .kpi .label .dot{flex:none;width:11px;height:11px}
 .kpiNote{grid-column:1/-1;font-size:11px;color:var(--muted);margin:-4px 2px 0}
 .kpiNote b{color:var(--ink-2);font-weight:600}
 .lvList td.hits{white-space:normal;font-size:12px;color:var(--ink-2);min-width:260px}
@@ -714,12 +718,12 @@ function lvlBoxes(nowRows,pred,first,key,single){
   const v=n=>`<b class="num ${n?'':'z'}">${n}<small>名</small></b>`;
   const dot=c=>`<span class="dot" style="background:${c}"></span>`;
   const box1=l=>{const d=D[l];return `<div class="kpi lv" style="--c:${d.c};--b:${d.b}"><div class="label">${dot(d.c)}${d.t}</div><div class="pair one"><div class="pm" data-lvm="${l}"><span>${mshort(curMonth)}</span>${v(G.cm[l].length)}</div></div><div class="foot">${d.foot}</div></div>`};
-  if(single) return `<div class="kpi"><div class="label">${first.label}（${mshort(curMonth)}時点）</div><div class="value num">${nowRows.length}<small>名</small></div><div class="foot">${first.foot}</div></div>`+box1(3)+box1(2)+box1(1);
+  if(single) return `<div class="kpi"><div class="label">${first.label}<small>（${mshort(curMonth)}時点）</small></div><div class="value num">${nowRows.length}<small>名</small></div><div class="foot">${first.foot}</div></div>`+box1(3)+box1(2)+box1(1);
   const box=l=>{const d=D[l],ret=[...G.ys[l].values()].filter(x=>!x.now).length;
     return `<div class="kpi lv" style="--c:${d.c};--b:${d.b}"><div class="label">${dot(d.c)}${d.t}</div><div class="pair">
     <div class="pm" data-lvm="${l}"><span>単月（${mshort(curMonth)}）</span>${v(G.cm[l].length)}</div>
     <div class="py" data-lvy="${l}" role="button" tabindex="0"><span>年度累計<i class="more">一覧 ›</i></span>${v(G.ys[l].size)}</div></div><div class="foot">${d.foot}${ret?`<br>年度累計のうち退職者 ${ret}名`:''}</div></div>`};
-  return `<div class="kpi"><div class="label">${first.label}（${mshort(curMonth)}時点）</div><div class="value num">${nowRows.length}<small>名</small></div><div class="foot">${first.foot}</div></div>`+
+  return `<div class="kpi"><div class="label">${first.label}<small>（${mshort(curMonth)}時点）</small></div><div class="value num">${nowRows.length}<small>名</small></div><div class="foot">${first.foot}</div></div>`+
     box(3)+box(2)+box(1)+yearBox(nowRows,key)+
     `<div class="kpiNote">※ 単月：対象月に在籍した人。年度累計：${mlabel(fy[0])}〜${mlabel(curMonth)}に1回以上該当した人数で、<b>退職者も含みます</b>。月ごとに数えるため、複数の箱に入る人がいます（${conf.month}h超の箱は${conf.avg}h超の月も含み、特別条項の発動回数と同じ数え方です）。</div>`;
 }
@@ -730,7 +734,7 @@ function yearBox(nowRows,key){
   const app=nowRows.filter(r=>r.yearH>near&&r.yearH<=lim).sort((a,b)=>b.yearH-a.yearH);
   lvGroups[key].yr={over,app};
   const v=n=>`<b class="num ${n?'':'z'}">${n}<small>名</small></b>`;
-  return `<div class="kpi lv" style="--c:var(--serious);--b:var(--serious-bg)"><div class="label"><span class="dot" style="background:var(--serious)"></span>年間${conf.year}h超（時間外の年度累計）</div><div class="pair">
+  return `<div class="kpi lv" style="--c:var(--serious);--b:var(--serious-bg)"><div class="label"><span class="dot" style="background:var(--serious)"></span>年間${conf.year}h超<small>（時間外の年度累計）</small></div><div class="pair">
     <div class="py" data-yr="over" role="button" tabindex="0"><span>超えた人<i class="more">一覧 ›</i></span>${v(over.length)}</div>
     <div class="py" data-yr="app" role="button" tabindex="0"><span>残り60h以内<i class="more">一覧 ›</i></span>${v(app.length)}</div></div>
     <div class="foot">原則の年上限。超えると特別条項の扱い（年${conf.spYear}hまで）</div></div>`;
@@ -770,7 +774,7 @@ function openYearList(key,k){
 }
 // 外国人＝従業員番号5000番以降、日本人＝それ以外
 const isForeign=no=>{const n=parseInt(no,10);return isFinite(n)&&n>=5000};
-function avgBox(t,a){return `<div class="kpi avg"><div class="label">${t}（残業＋休日・1人あたり）</div><div class="rows2"><div><span>単月</span><b class="num">${hm(a.mAvg)}</b></div><div><span>年間累計</span><b class="num">${hm(a.yAvg)}</b></div></div><div class="foot">${mshort(curMonth)}の対象 ${a.mN}名</div></div>`}
+function avgBox(t,a){return `<div class="kpi avg"><div class="label">${t}<small>（残業＋休日・1人あたり）</small></div><div class="rows2"><div><span>単月</span><b class="num">${hm(a.mAvg)}</b></div><div><span>年間累計</span><b class="num">${hm(a.yAvg)}</b></div></div><div class="foot">${mshort(curMonth)}の対象 ${a.mN}名</div></div>`}
 function renderSummary(){
   const a=aggT(()=>true);
   const two=(x,y)=>`<div class="rows2"><div><span>単月</span><b class="num">${x}</b></div><div><span>年間累計</span><b class="num">${y}</b></div></div>`;
@@ -793,7 +797,7 @@ function spCountBox(rows,key){
   const total=spGroups.reduce((x,g)=>x+g.rs.length,0);
   const near=spGroups.filter(g=>g.k>=N-1).reduce((x,g)=>x+g.rs.length,0);
   const col=g=>g.k>N?'var(--over)':g.k>=N-1?'var(--critical)':'color-mix(in srgb,var(--critical) 40%,var(--surface))';
-  return `<div class="kpi spc"><div class="label"><span class="dot" style="background:var(--critical)"></span>特別条項の発動回数（年度累計）</div>
+  return `<div class="kpi spc"><div class="label"><span class="dot" style="background:var(--critical)"></span>特別条項の発動回数<small>（年度累計）</small></div>
     <div class="spBars">${spGroups.map((g,i)=>{const n=g.rs.length;return `<div class="c" data-sp="${i}"><span class="n num ${n?'':'z'}">${n}</span><span class="bar" style="height:${n?Math.max(n/mx*36,4):2}px;background:${n?col(g):'var(--grid)'}"></span><span class="l" style="${g.k>N?'color:var(--over);font-weight:700':''}">${g.t}</span></div>`}).join('')}</div>
     <div class="foot">発動 ${total}名・残り1回以下 <b style="color:${near?'var(--critical)':'inherit'}">${near}名</b></div></div>`;
 }
