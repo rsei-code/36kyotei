@@ -260,6 +260,7 @@ details>summary{cursor:pointer}
         <button id="mNext" aria-label="次の月" title="次の月">›</button>
       </div>
       <button id="btnCopyPrev" title="前月で最後に1週間すべて入力済みの週を、今月の空いている日に同じ曜日で写します"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>前月からコピー</button>
+      <label class="chkl small admin-only noprint" title="時間が決まっている人（初期シフトが固定用の人）は、ふだんはシフト表に出しません。年休などを入れるときに表示します"><input type="checkbox" id="showFx"> 固定の人も表示</label>
       <div class="pal" id="pal" role="toolbar" aria-label="入力するシフト"></div>
     </div>
     <div class="gwrap" id="gwrap"><table class="g" id="g"></table></div>
@@ -283,16 +284,16 @@ details>summary{cursor:pointer}
   <div class="adm noprint admin-only">
     <div class="card">
       <div class="ch"><h2>メンバー（<span id="memOrg"></span>）</h2></div>
-      <p class="desc">平日の初期シフトを変えると、初期値のままの平日が置き換わります。</p>
+      <p class="desc">初期シフト・出勤日を変えると、初期値のままの日が置き換わります。初期シフトを「固定用」のシフトにした人は、シフト表と配布用PDFに出ません（勤怠取り込みCSVには入ります）。出勤日を「土日」にした人は、土日が初期シフト・月曜が法定休日・火〜金が所定休日になります。</p>
       <details id="memAddBox"><summary class="small" style="cursor:pointer">メンバーを追加する（新しく入った人など）</summary>
         <div class="memadd"><label>番号<input id="maNo" inputmode="numeric" style="width:80px"></label><label>氏名<input id="maName" style="width:130px" placeholder="例：増田 太郎"></label><label>部署<select id="maOrg"></select></label><button id="maGo" class="primary">追加</button></div>
       </details>
-      <div class="scroll"><table class="f"><thead><tr><th style="width:80px">番号</th><th>氏名</th><th style="width:150px">平日の初期シフト</th><th style="width:44px"></th></tr></thead><tbody id="memBody"></tbody></table></div>
+      <div class="scroll"><table class="f"><thead><tr><th style="width:80px">番号</th><th>氏名</th><th style="width:150px">初期シフト</th><th style="width:130px">出勤日</th><th style="width:44px"></th></tr></thead><tbody id="memBody"></tbody></table></div>
     </div>
     <div class="card">
       <div class="ch"><h2>シフトの種類</h2><span class="spacer"></span><button id="btnAddKind">新しいシフトを作成</button><button id="btnSaveKinds" class="primary">保存</button></div>
-      <p class="desc">チェックを入れたものが、この部署の入力ボタンに出ます。シフト名は時刻から自動で付きます（全部署共通）。日をまたぐ勤務は 28:00 のように入力します。</p>
-      <div class="scroll"><table class="f"><thead><tr><th>使う</th><th>シフト名</th><th>開始</th><th>終了</th><th>休憩予定時刻</th></tr></thead><tbody id="kindBody"></tbody></table></div>
+      <p class="desc">チェックを入れたものが、この部署の入力ボタンに出ます。シフト名は時刻から自動で付きます（全部署共通）。日をまたぐ勤務は 28:00 のように入力します。「固定用」にチェックを入れたシフトは入力ボタンに出ず、メンバーの「平日の初期シフト」でだけ選べます（時間が決まっている人用）。</p>
+      <div class="scroll"><table class="f"><thead><tr><th>使う</th><th title="入力ボタンに出さず、平日の初期シフトでだけ使う">固定用</th><th>シフト名</th><th>開始</th><th>終了</th><th>休憩予定時刻</th></tr></thead><tbody id="kindBody"></tbody></table></div>
     </div>
     <div class="card">
       <div class="ch"><h2>会社休日</h2><span class="spacer"></span><button id="btnSaveHol" class="primary">保存</button></div>
@@ -519,7 +520,7 @@ const natOf=no=>+no>=5000?'fr':'jp';
 let nat='all';
 function members(all,anyNat){
   const oi={};orgs().forEach((o,i)=>oi[o]=i);
-  return S.members.filter(m=>(org==='*'||m.org===org)&&(anyNat||nat==='all'||natOf(m.no)===nat)).map(m=>{const d=['',0,false];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
+  return S.members.filter(m=>(org==='*'||m.org===org)&&(anyNat||nat==='all'||natOf(m.no)===nat)).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
     .filter(m=>all||!m.hidden).sort((a,b)=>(oi[a.org]-oi[b.org])||(a.order||9999)-(b.order||9999)||(+a.no)-(+b.no));
 }
 const month=k=>S.months[k]||(S.months[k]={});
@@ -607,7 +608,8 @@ function deptKindsFor(org){
 /* ===== 表 ===== */
 let brush='SEL',sel=null,painting=false,hist=[],group=null,issues={},week6={};
 function palItems(){
-  const ks=deptKinds().map(kindById).filter(k=>nat==='all'||kindNat(k)===nat);
+  // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
+  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(nat==='all'||kindNat(k)===nat));
   const ord=[...ks.filter(k=>kindNat(k)==='jp'),...ks.filter(k=>kindNat(k)==='fr')];
   return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:brLabel(k),tip:(kindNat(k)==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(k),h:hueOf(k),g:kindNat(k),key:i<9?String(i+1):i===9?'0':''})),
     {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'}];
@@ -621,7 +623,7 @@ function renderPal(){
     (brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindNat(kindById(brush))}">選択中：${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:'');
 }
 $('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=b.dataset.b;renderPal()});
-const autoOff=d=>S.opt.sun&&dow(d)===0?'法':'所';
+const autoOff=(d,no)=>offFor(no,mk,d);
 function cellInner(v,no){
   const [k,,lv]=v;
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
@@ -636,7 +638,7 @@ function cellHTML(m,d,H){
   let inner,cls='c',style='',title='';
   if(ci){inner=ci.html;cls+=' '+ci.cls;style=ci.style||'';title=ci.title}
   else if(v[0]==='所'||v[0]==='法'){inner=`<span class="off set ${v[0]==='法'?'leg':''}">${v[0]==='法'?'法休':'所休'}</span>`;title=v[0]==='法'?'法定休日':'所定休日'}
-  else{const a=autoOff(d);inner='';title='未入力（CSVでは'+(a==='法'?'法定休日':'所定休日')+'として出力）'}
+  else{const a=autoOff(d,m.no);inner='';title='未入力（CSVでは'+(a==='法'?'法定休日':'所定休日')+'として出力）'}
   if(evs)title+='\n【イベント】'+evs.join('、');
   return `<td class="${cls} ${w===6?'sat':w===0?'sun':''} ${H.has(d)&&!ci?'hd':''} ${bad?'bad':''} ${w6?'w6':''} ${evs?'ev':''}" style="${style}" title="${esc(title)}" tabindex="-1" data-no="${esc(m.no)}" data-d="${d}">${inner}</td>`;
 }
@@ -645,7 +647,7 @@ function stats(no){let ot=0,hw=0;for(let d=1;d<=nd();d++){const v=cell(no,d);ot+
 function counts(no,k){
   const N=ndOf(k),[y,mo]=k.split('-').map(Number);let w=0,h=0,lv=0;
   for(let d=1;d<=N;d++){const v=cell(no,d,k);if(kindById(v[0])){w++;if(v[2])lv++;continue}
-    const off=v[0]||(S.opt.sun&&new Date(y,mo-1,d).getDay()===0?'法':'所');if(off==='法')h++}
+    const off=v[0]||offFor(no,k,d);if(off==='法')h++}
   return {w,h,lv,off:N-w};
 }
 // 初回登録時（その月に初めて初期値を入れたとき）の日数。あとから日数が変わったら分かるようにする
@@ -663,7 +665,7 @@ function render(){
   for(const m of ms){
     if(org==='*'&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="3" class="sumfill"></td></tr>`}
     const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(s.w!==b0.w||s.h!==b0.h)?'dev':'';
-    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}${iss&&iss.size?`<span class="warn" title="チェックで注意があります">!</span>`:''}</span><span class="k">${esc(m.no)}${devCls?'<b class="devtag">基準とちがう</b>':''}${week6[m.no]?`<b class="w6tag" title="${esc(week6[m.no].txt.join('、'))}">週6日</b>`:''}</span></th>`;
+    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}${iss&&iss.size?`<span class="warn" title="チェックで注意があります">!</span>`:''}</span><span class="k">${esc(m.no)}${devCls?'<b class="devtag">基準とちがう</b>':''}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':''}${week6[m.no]?`<b class="w6tag" title="${esc(week6[m.no].txt.join('、'))}">週6日</b>`:''}</span></th>`;
     for(let d=1;d<=N;d++)h+=cellHTML(m,d,H);
     const b=baseOf(m.no,mk),dw=s.w!==b.w,dh=s.h!==b.h;
     h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td><td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(s.ot+s.hw)||''}</td></tr>`;
@@ -701,19 +703,35 @@ function put(no,d,k,ot,lv,hw){
    月を開いたとき、その人のその月にまだ一度も初期値を入れていなければ、空いている日にだけ入れる（あとで消した日は戻さない） */
 // 平日の初期シフト：個人ごとに決めてあればそれ、なければ5000番以降＝実習生1、それ以外＝通常
 function stdKind(no){let id=+no>=5000?'【実習生1】08:00－17:00':'通常';id=(S.alias||{})[id]||id;return kindById(id)?id:'通常'}
-function defKind(no){const p=(S.defk||{})[no];return p&&kindById(p)?p:stdKind(no)}
-// 初期シフトを変えたら、初期値のまま（自分で入力していない）の平日を新しい初期シフトに置き換える
-function setDefKind(no,id){const old=defKind(no);S.defk=S.defk||{};if(id)S.defk[no]=id;else delete S.defk[no];const nw=defKind(no);let n=0;
-  for(const k in S.months){const D=S.months[k][no];if(!D)continue;for(const d in D){const v=D[d];if(v[3]==='a'&&v[0]===old){v[0]=nw;n++}}}
+/* 個人の設定は S.defk に「シフトID」または「シフトID@we」の形で持つ（@we＝土日出勤・月曜が法定休日・火〜金は所定休日） */
+const defRaw=no=>String((S.defk||{})[no]||'');
+const defId=no=>defRaw(no).split('@')[0];
+const patOf=no=>/@we$/.test(defRaw(no))?'we':'';
+function defKind(no){const p=defId(no);return p&&kindById(p)?p:stdKind(no)}
+// 平日の初期シフトが「固定用」のシフトになっている人＝時間が決まっている人（シフト表には出さない）
+const isFixed=no=>!!(kindById(defKind(no))||{}).fixed;
+const showFixed=()=>Net.admin&&S.ui.mode!=='genba'&&!!S.ui.showFixed;
+// 未入力の日の休日の種類（CSVと同じ扱い）
+function offFor(no,k,d){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();if(no!=null&&patOf(no)==='we')return w===1?'法':'所';return S.opt.sun&&w===0?'法':'所'}
+// 初期値：ふつうは 土＝所定休日・日＝法定休日・平日＝初期シフト。土日出勤の人は 土日＝初期シフト・月＝法定休日・火〜金＝所定休日。会社休日はどちらも所定休日
+function initKind(no,k,d,H){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();
+  if(patOf(no)==='we')return H.has(d)?'所':w===0||w===6?defKind(no):w===1?'法':'所';
+  return w===0?'法':w===6||H.has(d)?'所':defKind(no)}
+function setDefRaw(no,id,pat){S.defk=S.defk||{};const v=(id||'')+(pat==='we'?'@we':'');if(v)S.defk[no]=v;else delete S.defk[no]}
+// 初期シフト・出勤日を変えたら、初期値のまま（自分で入力していない）の日を新しい初期値に置き換える
+function reinit(no){let n=0;
+  for(const k in S.months){const D=S.months[k][no];if(!D)continue;const H=holSet(k);for(const d in D){const v=D[d];if(v[3]!=='a')continue;const nv=initKind(no,k,+d,H);if(v[0]!==nv){v[0]=nv;n++}}}
   for(const k in S.base)if(S.base[k][no]&&S.filled[k]&&S.filled[k][no])S.base[k][no]=counts(no,k);
   save();return n}
+function setDefKind(no,id){setDefRaw(no,id,patOf(no));return reinit(no)}
+function setPattern(no,pat){setDefRaw(no,defId(no),pat);return reinit(no)}
 function autofill(k){
-  const F=S.filled[k]||(S.filled[k]={}),N=ndOf(k),H=holSet(k),[y,mo]=k.split('-').map(Number);let n=0;const newly=[];
+  const F=S.filled[k]||(S.filled[k]={}),N=ndOf(k),H=holSet(k);let n=0;const newly=[];
   for(const m of S.members){
     if(F[m.no])continue;F[m.no]=1;newly.push(m.no);
     const M=month(k);M[m.no]=M[m.no]||{};
-    for(let d=1;d<=N;d++){if(M[m.no][d])continue;const w=new Date(y,mo-1,d).getDay();
-      M[m.no][d]=[w===0?'法':w===6||H.has(d)?'所':defKind(m.no),'','','a'];n++}
+    for(let d=1;d<=N;d++){if(M[m.no][d])continue;
+      M[m.no][d]=[initKind(m.no,k,d,H),'','','a'];n++}
   }
   const B=S.base[k]||(S.base[k]={});newly.forEach(no=>B[no]=counts(no,k));
   if(n||newly.length)save();return n;
@@ -834,13 +852,14 @@ function rowsFor(m,from,to){
     r[0]=m.no;r[1]=m.name;r[2]=`${Y}/${M}/${d}`;
     if(K){r[5]='労働日';r[7]=K.s;r[8]=K.e;r[11]=K.b;if(v[2])r[18]=v[2];
       else if(S.opt.ot&&+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
-    else r[5]=v[0]==='法'?'法定休日':v[0]==='所'?'所定休日':offKind(d,mk);
+    else r[5]=v[0]==='法'?'法定休日':v[0]==='所'?'所定休日':offFor(m.no,mk,d)==='法'?'法定休日':'所定休日';
     out.push(r);
   }
   return out;
 }
 function buildCsv(){
-  const list=org==='*'?orgs().flatMap(o=>{const keep=org;org=o;const r=members(false,true);org=keep;return r}):members(false,true);
+  // 固定の人（表に出さない人）もCSVには入れる
+  const list=org==='*'?orgs().flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true);
   return [HDR,...list.flatMap(m=>rowsFor(m,1,nd()))].map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')+'\r\n';
 }
 $('#btnCsv').onclick=()=>{
@@ -857,12 +876,14 @@ $('#btnCsv').onclick=()=>{
 function renderSide(){
   renderEvents();
   $('#memOrg').textContent=orgLabel();
-  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${org==='*'?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));const cur=(S.defk||{})[m.no];if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">メンバーがいません</td></tr>';
+  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${org==='*'?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">平日（月〜金）</option><option value="we" ${patOf(m.no)==='we'?'selected':''}>土日（月曜＝法定休日）</option></select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
   const use=new Set(deptKinds());
-  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${org==='*'?'disabled title="部署を選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><span class="chip ${kindNat(k)}" style="--h:${hueOf(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td></tr>`).join('');
+  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${org==='*'?'disabled title="部署を選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><span class="chip ${kindNat(k)}" style="--h:${hueOf(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td></tr>`).join('');
   $('#holTxt').value=S.hol.map(h=>h[0]+(h[1]?' '+h[1]:'')).join('\n');
 }
-$('#memBody').addEventListener('change',e=>{const tr=e.target.closest('tr[data-no]');if(!tr||!e.target.classList.contains('dk'))return;const n=setDefKind(tr.dataset.no,e.target.value);render();toast(`平日の初期シフトを変えました（初期値のままだった ${n}日を置き換え）`)});
+$('#memBody').addEventListener('change',e=>{const tr=e.target.closest('tr[data-no]');if(!tr)return;
+  if(e.target.classList.contains('dk')){const n=setDefKind(tr.dataset.no,e.target.value);render();renderSide();toast(`初期シフトを変えました（初期値のままだった ${n}日を置き換え）`+(isFixed(tr.dataset.no)?'。固定用のシフトなので、この人はシフト表に出なくなります':''))}
+  else if(e.target.classList.contains('pt')){const n=setPattern(tr.dataset.no,e.target.value);render();renderSide();toast(`出勤日を変えました（初期値のままだった ${n}日を置き換え）`)}});
 $('#btnAddKind').onclick=()=>{
   const os=orgs();
   showModal(`<h2>新しいシフトを作成</h2>
@@ -871,6 +892,7 @@ $('#btnAddKind').onclick=()=>{
       <label>開始 <input type="text" id="nkS" placeholder="8:00" style="width:80px"> 終了 <input type="text" id="nkE" placeholder="17:00" style="width:80px"></label>
       <label style="display:block">休憩予定時刻（「/」区切り）<br><input type="text" id="nkB" placeholder="10:00-10:05/12:00-12:45/15:00-15:10" style="width:100%"></label>
       <div class="small" id="nkInfo" style="min-height:18px"></div>
+      <label class="small"><input type="checkbox" id="nkFx"> 固定用（入力ボタンに出さず、メンバーの「平日の初期シフト」でだけ使う）</label>
       <div class="small" style="margin-top:6px">使う部署（入力ボタンに出す部署）</div>
       <div style="max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px 10px">${os.map(o=>`<label class="small" style="padding:2px 0"><input type="checkbox" class="nkO" value="${esc(o)}" ${o===org?'checked':''}> ${esc(o.replace(/[\s\u3000]+/g,' '))}</label>`).join('')}</div>
     </div>
@@ -887,9 +909,10 @@ $('#btnAddKind').onclick=()=>{
     if(b&&!b.split('/').every(x=>/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(x)&&tm(x.split('-')[0])<tm(x.split('-')[1]))){$('#nkErr').textContent='休憩は「12:00-12:45」の形で、複数なら「/」で区切って入力してください';return}
     const same=S.kinds.find(k=>tm(k.s)===tm(s)&&tm(k.e)===tm(e)&&nb(k.b)===nb(b));
     if(same&&!same.hidden){$('#nkErr').textContent=`同じ時刻・休憩のシフト「${same.code}」がすでにあります`;return}
-    if(same){same.hidden=false;document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(same.id))S.deptKinds[o]=[...cur,same.id]});save();closeModal();render();renderSide();toast(`シフト「${same.code}」を作成しました`);return}
+    const fx=$('#nkFx').checked;
+    if(same){same.hidden=false;if(fx)same.fixed=true;else delete same.fixed;document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(same.id))S.deptKinds[o]=[...cur,same.id]});save();closeModal();render();renderSide();toast(`シフト「${same.code}」を作成しました`);return}
     let id='作成 '+s+'-'+e,j=2;while(kindById(id))id='作成 '+s+'-'+e+' ('+(j++)+')';
-    S.kinds.push({id,code:'',pat:'',s,e,b,cat:'他'});
+    S.kinds.push(Object.assign({id,code:'',pat:'',s,e,b,cat:'他'},fx?{fixed:true}:{}));
     document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(id))S.deptKinds[o]=[...cur,id]});
     normKinds();save();closeModal();render();renderSide();toast(`シフト「${kindById(id).code}」を作成しました`);
   };
@@ -898,7 +921,9 @@ $('#btnSaveKinds').onclick=()=>{
   const rows=[...document.querySelectorAll('#kindBody tr')];const errs=[];
   rows.forEach(tr=>{const k=S.kinds[+tr.dataset.i];const cd=k.code,s=tr.querySelector('.s').value.trim(),e=tr.querySelector('.e').value.trim();
     if(tm(s)==null||tm(e)==null)errs.push(`${cd}：時刻は「8:00」の形で入力してください`);
-    Object.assign(k,{s,e,b:tr.querySelector('.b').value.trim()});});
+    Object.assign(k,{s,e,b:tr.querySelector('.b').value.trim()});
+    if(tr.querySelector('.fx').checked)k.fixed=true;else delete k.fixed;});
+  if(brush!=='SEL'&&kindById(brush)&&kindById(brush).fixed)brush='SEL';
   if(errs.length){toast(errs[0]);return}
   if(org!=='*')S.deptKinds[org]=rows.filter(tr=>tr.querySelector('.u').checked).map(tr=>S.kinds[+tr.dataset.i].id);
   normKinds();
@@ -984,7 +1009,8 @@ const LET='ABCDEFGHIJKLMNOQRSTUVWXYZ';   // P は年休（Paid Day Off）に使�
 // 予定の実働時間。外国人用の休憩70分は勤怠登録のための形なので、日本人と同じ60分として数える
 const workMin=K=>tm(K.e)-tm(K.s)-(kindNat(K)==='fr'?60:breaks(K).min);
 function sheetHTML(o){
-  const keep=org;org=o;const ms=members(false,true).filter(m=>!pdfOff(o).has(m.no));org=keep;
+  // 固定の人は配布用PDFに載せない
+  const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no)&&!pdfOff(o).has(m.no));org=keep;
   const [y,mo]=mk.split('-').map(Number),N=nd(),H=holSet();
   // 使われている出退勤ごとに記号を振る（日本人用・外国人用は出退勤が同じなら同じ記号）
   const times=[];ms.forEach(m=>{for(let d=1;d<=N;d++){const K=kindById(cell(m.no,d)[0]);if(K){const key=tm(K.s)+'-'+tm(K.e);if(!times.some(x=>x.key===key))times.push({key,s:tm(K.s),e:tm(K.e)})}}});
@@ -1061,7 +1087,7 @@ async function makePdf(list){
 }
 $('#btnPdf').onclick=()=>{
   const list=org==='*'?orgs():[org];
-  const grp=o=>{const keep=org;org=o;const ms=members(false,true);org=keep;const off=pdfOff(o);
+  const grp=o=>{const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no));org=keep;const off=pdfOff(o);
     return `${list.length>1?`<div class="small" style="font-weight:700;margin-top:8px">${esc(shortOrg(o))}</div>`:''}${ms.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="pdfM" data-o="${esc(o)}" value="${esc(m.no)}" ${off.has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`};
   showModal(`<h2>配布用PDF</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけを載せます。この選択は部署ごとに覚えて、次の月にも使います。</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="pq" data-q="all">全員</button><button type="button" class="pq" data-q="none">全員はずす</button><button type="button" class="pq" data-q="jp">日本人だけ</button><button type="button" class="pq" data-q="fr">外国人だけ</button></div>
@@ -1094,6 +1120,8 @@ document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.
 function setNat(v){nat=v;S.ui.nat=v;save();sel=null;render();renderSide()}
 $('#g').addEventListener('click',e=>{const b=e.target.closest('#natSeg button');if(b)setNat(b.dataset.nat)});
 nat=['all','jp','fr'].includes(S.ui.nat)?S.ui.nat:'all';
+$('#showFx').checked=!!S.ui.showFixed;
+$('#showFx').onchange=e=>{S.ui.showFixed=e.target.checked;save();sel=null;render()};
 $('#modeSeg').style.display=Net.admin?'':'none';
 $('#userName').textContent=Net.user.name+'（'+(Net.admin?'人事・労務':'現場')+'）';
 $('#btnLogout').onclick=async()=>{await Net.flush();if(Net.state==='err'&&!confirm('保存できていない入力があります。ログアウトしますか？'))return;try{await api('logout',Net.token)}catch(e){}tokDel();location.reload()};
