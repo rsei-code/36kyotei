@@ -222,10 +222,6 @@ table.f{border-collapse:collapse;width:100%}
 .evform input[type=text]{width:220px}.evform select{max-width:220px}
 .g td.c.hwk{position:relative}.hwb{position:absolute;right:0;bottom:0;font:800 8px/1 system-ui;font-style:normal;color:#fff;background:#e8590c;padding:1px 2px;border-radius:3px 0 0 0;letter-spacing:0}.hwb.leg{background:#c92a2a}
 .g td .hwh{font-size:11px;font-weight:700;color:var(--critical)}
-.pal .hwsel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);padding:2px 4px 2px 8px;border:2px solid transparent;border-radius:10px}
-.pal .hwsel.act{border-color:#c92a2a;background:rgba(201,42,42,.07);color:var(--ink)}
-.pal .hwsel button{min-width:0;min-height:30px;height:30px;padding:0 9px;font-size:12px}
-.pal .hwsel button.on.leg{background:#c92a2a}.pal .hwsel button.on.prs{background:#e8590c}
 .pal .cur.hw{background:#c92a2a}
 .g td.c.ev{position:relative}.g td.c.ev::before{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#1c7ed6;box-shadow:0 0 0 1.5px #fff}
 .adm{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) 200px;gap:12px;align-items:start}
@@ -664,32 +660,31 @@ function deptKindsFor(org){
 }
 
 /* ===== 表 ===== */
-let brush='SEL',hwMode='',sel=null,painting=false,hist=[],group=null,issues={},week6={};
+let brush='SEL',sel=null,painting=false,hist=[],group=null,issues={},week6={};
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(nat==='all'||kindNat(k)===nat));
   const ord=[...ks.filter(k=>kindNat(k)==='jp'),...ks.filter(k=>kindNat(k)==='fr')];
   return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:brLabel(k),tip:(kindNat(k)==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:kindNat(k),key:i<9?String(i+1):i===9?'0':''})),
-    {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'}];
+    {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'#K',label:'休出',sub:'休日出勤',key:'K',hk:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'}];
 }
 function renderPal(){
   document.body.classList.toggle('tofu',tofuView());
   const it=palItems();
-  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':''}">${x.g==='fr'?'<i class="frb">外</i>':''}${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
+  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#c92a2a;color:#c92a2a':''}">${x.g==='fr'?'<i class="frb">外</i>':''}${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
   const grp=(g,lab)=>{const L=it.filter(x=>x.g===g);return L.length?`<span class="pgp ${g}"><span class="pgl">${lab}</span>${L.map(btn).join('')}</span>`:''};
   $('#pal').innerHTML=`<span class="lb">入力</span><button data-b="SEL" aria-pressed="${brush==='SEL'}" title="クリックしてもシフトを変えずに、セルを選ぶだけ">↖<small>選択だけ</small></button>`+
     grp('jp','日本人用')+grp('fr','外国人用')+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
-    `<span class="hwsel ${hwMode?'act':''}" title="ここで所定休日・法定休日を選ぶと、シフトのボタンで入れた日が「その休日の休日出勤」になります（労働日数・週6日には数えず、CSVは休日のまま予定時刻を出力）">休日出勤<span class="seg">${[['','しない',''],['所','所定休日','prs'],['法','法定休日','leg']].map(([v,l,c])=>`<button type="button" data-hw="${v}" class="${hwMode===v?'on '+c:''}">${l}</button>`).join('')}</span></span>`+
-    (brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindNat(kindById(brush))}">選択中：${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>${hwMode?`<span class="cur hw">${hwMode==='法'?'法定':'所定'}休日の休日出勤として入れます</span>`:''}`:'');
+    (brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindNat(kindById(brush))}">選択中：${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：休日のマスを押すと休日出勤に（時間はその人の初期シフト）。もう一度押すと元の休日に戻ります</span>':'');
 }
-$('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.hw!=null){hwMode=b.dataset.hw;renderPal();return}brush=b.dataset.b;renderPal()});
+$('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=b.dataset.b;renderPal()});
 const autoOff=(d,no)=>offFor(no,mk,d);
 function cellInner(v,no){
   const [k,,lv]=v;
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
   const K=kindById(k);
   if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),mis=no!=null&&kn!==natOf(no),hk=v[6]||'';
-    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,org==='*'&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法':'所'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（実働 ${ft(workMin(K))}）\n`:'')+(kn==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
+    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,org==='*'&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法休出':'所休出'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（実働 ${ft(workMin(K))}）\n`:'')+(kn==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
   return null;
 }
 function cellHTML(m,d,H){
@@ -826,11 +821,20 @@ function autofill(k){
   const B=S.base[k]||(S.base[k]={});newly.forEach(no=>B[no]=counts(no,k));
   if(n||newly.length)save();return n;
 }
-// hk：休日出勤の区分（省略時は入力ボタンの「休日出勤」の選択）
-function applyBrush(no,d,b,hk){
-  if(hk===undefined)hk=hwMode;
+function applyBrush(no,d,b){
+  const cur=cell(no,d);
+  // 休出ボタン：休日（または勤務）のマスを休日出勤にする。休日出勤のマスなら元の休日に戻す
+  if(b==='#K'){
+    if(cur[2])return;   // 年休の日はそのまま
+    const on=!(cur[6]&&kindById(cur[0]));
+    if(group){if(group.hkOn===undefined)group.hkOn=on;if(group.hkOn!==on)return}   // ドラッグ中は最初のマスに合わせる
+    if(!on)return put(no,d,cur[6],'','',undefined,undefined,'');
+    const type=cur[0]==='所'||cur[0]==='法'?cur[0]:offFor(no,mk,d);
+    return put(no,d,kindById(cur[0])?cur[0]:defKind(no),'','','',undefined,type);
+  }
+  const hk=kindById(b)&&cur[6]&&kindById(cur[0])?cur[6]:'';   // 休日出勤のマスは、シフトを塗り替えても休日出勤のまま
   const K=kindById(b);if(K&&kindNat(K)!==natOf(no)&&group)(group.mis=group.mis||new Set()).add(no+'_'+d);
-  if(b==='#Y'){const cur=cell(no,d);let k=cur[0];if(!kindById(k)||cur[6])k=defKind(no);put(no,d,k,'','年休',undefined,undefined,'');return}
+  if(b==='#Y'){let k=cur[0];if(!kindById(k)||cur[6])k=defKind(no);put(no,d,k,'','年休',undefined,undefined,'');return}
   if(b==='')return put(no,d,'','','','',undefined,'');
   if(b==='所'||b==='法')return put(no,d,b,'','',undefined,undefined,'');   // 休日にしたら残業は消す（休出時間は残す）
   if(K&&hk)return put(no,d,b,'','','',undefined,hk);                     // 休日出勤：時間はシフトから出すので、残業・休出時間の手入力は消す
@@ -874,7 +878,7 @@ g.addEventListener('paste',e=>{
   for(const r of txt.replace(/\r/g,'').replace(/\n$/,'').split('\n')){
     if(i>=ids.length)break;const no=ids[i++];
     r.split('\t').forEach((v,j)=>{const d=sel.d+j;v=v.trim();if(d>nd())return;
-      if(v==='')return;else if(pick(v,no))applyBrush(no,d,pick(v,no),'');else if(/^(所定休?|休)$/.test(v))applyBrush(no,d,'所');else if(/^法定?休?$/.test(v))applyBrush(no,d,'法');else if(/^年休$/.test(v))applyBrush(no,d,'#Y');else{skip++;return}n++});
+      if(v==='')return;else if(pick(v,no))applyBrush(no,d,pick(v,no));else if(/^(所定休?|休)$/.test(v))applyBrush(no,d,'所');else if(/^法定?休?$/.test(v))applyBrush(no,d,'法');else if(/^年休$/.test(v))applyBrush(no,d,'#Y');else{skip++;return}n++});
   }
   end();toast(`${n}セルを貼り付けました`+(skip?`（記号が分からない ${skip}セルは飛ばしました）`:''));
 });
@@ -1275,7 +1279,7 @@ function fillMonths(){$('#mPrev').disabled=mk<=MIN_MK;const n=new Date(),base=ym
 async function go(k){if(k<MIN_MK)k=MIN_MK;$('#monthSel').disabled=true;const ok=await Net.ensure([addMonth(k,-1),k,addMonth(k,1)]);$('#monthSel').disabled=false;if(!ok){fillMonths();toast('シフトを読み込めませんでした。もう一度お試しください');return}mk=k;S.ui.mk=mk;autofill(mk);save();sel=null;fillMonths();render();renderEvents()}
 $('#monthSel').onchange=e=>go(e.target.value);
 $('#mPrev').onclick=()=>go(addMonth(mk,-1));$('#mNext').onclick=()=>go(addMonth(mk,1));
-$('#orgSel').onchange=e=>{org=e.target.value;S.ui.org=org;save();sel=null;brush='SEL';hwMode='';render();renderSide()};
+$('#orgSel').onchange=e=>{org=e.target.value;S.ui.org=org;save();sel=null;brush='SEL';render();renderSide()};
 /* 画面の切替：現場管理者（シフト入力・印刷・配布用PDF）／人事・労務管理者（全部署の表示、チェック、CSV出力、メンバー・種類・休日の設定、取り込み）
    単体版では誰でも切り替えられる。36協定レポートとつなぐときに、権限「人事」の人だけが開けるようにする */
 let mode=Net.admin?(S.ui.mode==='genba'?'genba':'admin'):'genba';
