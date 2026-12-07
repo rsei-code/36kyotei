@@ -163,7 +163,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .g tr.dev td.c.w6{box-shadow:inset 0 4px 0 #e67700,inset 0 -4px 0 #e67700,inset 0 0 0 999px rgba(255,146,0,.6)}
 .g td.c.w6.sel{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 999px rgba(255,146,0,.55)}
 .w6tag{margin-left:6px;font-size:10px;background:#f08c00;color:#fff;border-radius:3px;padding:0 4px}
-.w6bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff1dc;border:2px solid #f08c00;color:#7a4300;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:13px}
+.w6bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff1dc;border:2px solid #f08c00;color:#7a4300;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px}
 .w6bar:empty{display:none}.w6bar b{font-size:14px}
 .w6bar button{border:1px solid #f08c00;background:#fff;color:#7a4300;padding:2px 8px;font-size:12px;border-radius:999px}
 @media (prefers-color-scheme: dark){.w6bar{background:#3a2a10;color:#ffcf8a}.w6bar button{background:#1a1a19;color:#ffcf8a}}
@@ -269,7 +269,6 @@ details>summary{cursor:pointer}
 
 <main>
   <div class="card printme">
-    <div class="w6bar" id="w6bar" role="alert"></div>
     <div class="editbar">
       <div class="ebrow">
       <div class="hist"><button id="btnUndo" class="ico" title="1つ前の操作を取り消す（Ctrl+Z）" aria-label="1つ前の操作を取り消す" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="btnRedo" class="ico" title="取り消した操作をやり直す（Ctrl+Y）" aria-label="取り消した操作をやり直す" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m15 14 5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
@@ -285,6 +284,7 @@ details>summary{cursor:pointer}
       </div>
       <div class="pal" id="pal" role="toolbar" aria-label="入力するシフト"></div>
     </div>
+    <div class="w6bar" id="w6bar" role="alert"></div>
     <div class="gwrap" id="gwrap"><table class="g" id="g"></table></div>
 
   </div>
@@ -832,6 +832,7 @@ function applyBrush(no,d,b){
     if(group){if(group.hkOn===undefined)group.hkOn=on;if(group.hkOn!==on)return}   // ドラッグ中は最初のマスに合わせる
     if(!on)return put(no,d,cur[0],undefined,undefined,undefined,undefined,'');   // 休出を外す＝ふつうの勤務に戻す
     const iv=initKind(no,mk,d,holSet()),type=iv==='所'||iv==='法'?iv:offFor(no,mk,d);
+    if(type==='法'){if(!group||!group.hkLegal){toast('法定休日には休日出勤を登録できません');if(group)group.hkLegal=1}return}
     return put(no,d,cur[0],'','','',undefined,type);
   }
   const hk=kindById(b)&&cur[6]&&kindById(cur[0])?cur[6]:'';   // 休日出勤のマスは、シフトを塗り替えても休日出勤のまま
