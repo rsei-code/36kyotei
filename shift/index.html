@@ -220,6 +220,13 @@ table.f{border-collapse:collapse;width:100%}
 .evform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .evform label{display:flex;flex-direction:column;font-size:12px;color:var(--ink-2);gap:2px}
 .evform input[type=text]{width:220px}.evform select{max-width:220px}
+.g td.c.hwk{position:relative}.hwb{position:absolute;right:0;bottom:0;font:800 8px/1 system-ui;font-style:normal;color:#fff;background:#e8590c;padding:1px 2px;border-radius:3px 0 0 0;letter-spacing:0}.hwb.leg{background:#c92a2a}
+.g td .hwh{font-size:11px;font-weight:700;color:var(--critical)}
+.pal .hwsel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);padding:2px 4px 2px 8px;border:2px solid transparent;border-radius:10px}
+.pal .hwsel.act{border-color:#c92a2a;background:rgba(201,42,42,.07);color:var(--ink)}
+.pal .hwsel button{min-width:0;min-height:30px;height:30px;padding:0 9px;font-size:12px}
+.pal .hwsel button.on.leg{background:#c92a2a}.pal .hwsel button.on.prs{background:#e8590c}
+.pal .cur.hw{background:#c92a2a}
 .g td.c.ev{position:relative}.g td.c.ev::before{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#1c7ed6;box-shadow:0 0 0 1.5px #fff}
 .adm{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) 200px;gap:12px;align-items:start}
 .adm .card{margin:0;display:flex;flex-direction:column}
@@ -275,7 +282,7 @@ details>summary{cursor:pointer}
         <select id="monthSel" aria-label="対象月"></select>
         <button id="mNext" aria-label="次の月" title="次の月">›</button>
       </div>
-      <button id="btnCopyPrev" title="前月で最後に1週間すべて入力済みの週を、今月の空いている日に同じ曜日で写します"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>前月からコピー</button>
+      
       <label class="chkl small admin-only noprint" title="時間が決まっている人（初期シフトが固定用の人）は、ふだんはシフト表に出しません。年休などを入れるときに表示します"><input type="checkbox" id="showFx"> 固定の人も表示</label>
       <span class="spacer"></span>
       <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。とうふ工房は1週間ごとに1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員・1か月分。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みCSV</button></div>
@@ -657,7 +664,7 @@ function deptKindsFor(org){
 }
 
 /* ===== 表 ===== */
-let brush='SEL',sel=null,painting=false,hist=[],group=null,issues={},week6={};
+let brush='SEL',hwMode='',sel=null,painting=false,hist=[],group=null,issues={},week6={};
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(nat==='all'||kindNat(k)===nat));
@@ -672,16 +679,17 @@ function renderPal(){
   const grp=(g,lab)=>{const L=it.filter(x=>x.g===g);return L.length?`<span class="pgp ${g}"><span class="pgl">${lab}</span>${L.map(btn).join('')}</span>`:''};
   $('#pal').innerHTML=`<span class="lb">入力</span><button data-b="SEL" aria-pressed="${brush==='SEL'}" title="クリックしてもシフトを変えずに、セルを選ぶだけ">↖<small>選択だけ</small></button>`+
     grp('jp','日本人用')+grp('fr','外国人用')+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
-    (brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindNat(kindById(brush))}">選択中：${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:'');
+    `<span class="hwsel ${hwMode?'act':''}" title="ここで所定休日・法定休日を選ぶと、シフトのボタンで入れた日が「その休日の休日出勤」になります（労働日数・週6日には数えず、CSVは休日のまま予定時刻を出力）">休日出勤<span class="seg">${[['','しない',''],['所','所定休日','prs'],['法','法定休日','leg']].map(([v,l,c])=>`<button type="button" data-hw="${v}" class="${hwMode===v?'on '+c:''}">${l}</button>`).join('')}</span></span>`+
+    (brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindNat(kindById(brush))}">選択中：${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>${hwMode?`<span class="cur hw">${hwMode==='法'?'法定':'所定'}休日の休日出勤として入れます</span>`:''}`:'');
 }
-$('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=b.dataset.b;renderPal()});
+$('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.hw!=null){hwMode=b.dataset.hw;renderPal();return}brush=b.dataset.b;renderPal()});
 const autoOff=(d,no)=>offFor(no,mk,d);
 function cellInner(v,no){
   const [k,,lv]=v;
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
   const K=kindById(k);
-  if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),mis=no!=null&&kn!==natOf(no);
-    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':''),style:kStyle(K,org==='*'&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`,title:(kn==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
+  if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),mis=no!=null&&kn!==natOf(no),hk=v[6]||'';
+    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,org==='*'&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法':'所'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（実働 ${ft(workMin(K))}）\n`:'')+(kn==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
   return null;
 }
 function cellHTML(m,d,H){
@@ -694,12 +702,13 @@ function cellHTML(m,d,H){
   if(evs)title+='\n【イベント】'+evs.join('、');
   return `<td class="${cls} ${w===6?'sat':w===0?'sun':''} ${H.has(d)&&!ci?'hd':''} ${bad?'bad':''} ${w6?'w6':''} ${evs?'ev':''}" style="${style}" title="${esc(title)}" tabindex="-1" data-no="${esc(m.no)}" data-d="${d}">${inner}</td>`;
 }
-function stats(no){let ot=0,hw=0;for(let d=1;d<=nd();d++){const v=cell(no,d);ot+=+v[1]||0;hw+=+v[4]||0}return Object.assign(counts(no,mk),{ot,hw})}
+function stats(no){let ot=0,hw=0;for(let d=1;d<=nd();d++){const v=cell(no,d),K=kindById(v[0]);ot+=+v[1]||0;hw+=+v[4]||0;if(K&&v[6]&&!v[2])hw+=workMin(K)/60}const r2=x=>Math.round(x*100)/100;return Object.assign(counts(no,mk),{ot:r2(ot),hw:r2(hw)})}
 // 労働日数（年休の日も含む）と法定休日数。未入力の日はCSVと同じ扱い（日曜＝法定休日）
 function counts(no,k){
   const N=ndOf(k),[y,mo]=k.split('-').map(Number);let w=0,h=0,lv=0;
-  for(let d=1;d<=N;d++){const v=cell(no,d,k);if(kindById(v[0])){w++;if(v[2])lv++;continue}
-    const off=v[0]||offFor(no,k,d);if(off==='法')h++}
+  for(let d=1;d<=N;d++){const v=cell(no,d,k);if(kindById(v[0])&&!v[6]){w++;if(v[2])lv++;continue}
+    // 休日出勤の日は休日のまま数える（労働日にしない）
+    const off=v[6]||v[0]||offFor(no,k,d);if(off==='法')h++}
   return {w,h,lv,off:N-w};
 }
 // 初回登録時（その月に初めて初期値を入れたとき）の日数。あとから日数が変わったら分かるようにする
@@ -727,7 +736,7 @@ function render(){
     h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" ${tf?'rowspan="2"':''} title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
     for(let d=1;d<=N;d++)h+=cellHTML(m,d,H);
     const b=baseOf(m.no,mk),dw=s.w!==b.w,dh=s.h!==b.h;
-    h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td>${isTofu(m.org)?'<td class="sum s3"></td>':`<td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(s.ot+s.hw)||''}</td>`}</tr>`;
+    h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td>${isTofu(m.org)?'<td class="sum s3"></td>':`<td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(Math.round((s.ot+s.hw)*100)/100)||''}</td>`}</tr>`;
     if(isTofu(m.org)){
       // とうふ工房：その人のその日の業務内容（例：社食、惣菜、とうふ/油揚げ）
       h+=`<tr class="mm tf2 ${devCls}">`;
@@ -738,7 +747,8 @@ function render(){
       // 残業時間は勤務の日だけ、休出時間は休日だけ入力できる
       // 勤務の日は残業時間、休日は休出時間を入れる（年休の日は入れない）
       h+=`<tr class="ot mb ${devCls}"><th class="nm">残業・休出（時間）</th>`;
-      for(let d=1;d<=N;d++){const v=cell(m.no,d),K=kindById(v[0]),f=K?(v[2]?'':'ot'):'hw';
+      for(let d=1;d<=N;d++){const v=cell(m.no,d),K=kindById(v[0]),f=K?(v[2]||v[6]?'':'ot'):'hw';
+        if(K&&v[6]&&!v[2]){h+=`<td class="${H.has(d)?'hd':''}"><span class="hwh" title="休日出勤の予定時間（シフトの時刻から自動）">${Math.round(workMin(K)/6)/10}</span></td>`;continue}
         h+=`<td class="${H.has(d)?'hd':''}">${f?`<input class="oti ${f}" inputmode="decimal" data-f="${f}" data-no="${esc(m.no)}" data-d="${d}" value="${esc(f==='ot'?v[1]:(v[4]??''))}" title="${f==='ot'?'残業時間':'休日出勤の時間'}" aria-label="${esc(m.label)} ${d}日 ${f==='ot'?'残業':'休出'}">`:''}</td>`}
       h+='<td colspan="3" class="sumfill"></td></tr>';
     }
@@ -756,12 +766,13 @@ const cellEl=(no,d)=>$('#g').querySelector(`td.c[data-no="${CSS.escape(no)}"][da
 function begin(){group=[]}
 function end(){if(group&&group.length)redo=[];if(group&&group.mis)toast(`${kindNat(kindById(brush))==='fr'?'日本人':'外国人'}の人に${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'}のシフトを入れました（${group.mis.size}日）。紫の点線の枠で表示しています`);if(group&&group.length){hist.push({mk,g:group});if(hist.length>200)hist.shift()}group=null;save();render()}
 // セルの中身：[シフト, 残業時間, 休暇処理, 初期値の印, 休出時間, 業務メモ（とうふ工房）]
-const isEmpty=v=>!v[0]&&(v[1]??'')===''&&!v[2]&&(v[4]??'')===''&&!v[5];
+// v[6]：休日出勤の区分（'所'＝所定休日の休出、'法'＝法定休日の休出、''＝ふつうの勤務）
+const isEmpty=v=>!v[0]&&(v[1]??'')===''&&!v[2]&&(v[4]??'')===''&&!v[5]&&!v[6];
 // 後ろの空いている項目は持たない（[シフト,残業,休暇] の3つは必ず持つ）
-function pack(v){const a=[];for(let i=0;i<6;i++)a.push(v[i]==null?'':v[i]);while(a.length>3&&a[a.length-1]==='')a.pop();return a}
-function put(no,d,k,ot,lv,hw,memo){
-  const cur=cell(no,d);const nv=[k===undefined?cur[0]:k,ot===undefined?cur[1]:ot,lv===undefined?cur[2]:lv,'',hw===undefined?(cur[4]??''):hw,memo===undefined?(cur[5]||''):memo];
-  if(nv[0]===cur[0]&&String(nv[1])===String(cur[1])&&nv[2]===cur[2]&&String(nv[4])===String(cur[4]??'')&&nv[5]===(cur[5]||'')&&!cur[3])return;
+function pack(v){const a=[];for(let i=0;i<7;i++)a.push(v[i]==null?'':v[i]);while(a.length>3&&a[a.length-1]==='')a.pop();return a}
+function put(no,d,k,ot,lv,hw,memo,hk){
+  const cur=cell(no,d);const nv=[k===undefined?cur[0]:k,ot===undefined?cur[1]:ot,lv===undefined?cur[2]:lv,'',hw===undefined?(cur[4]??''):hw,memo===undefined?(cur[5]||''):memo,hk===undefined?(cur[6]||''):hk];
+  if(nv[0]===cur[0]&&String(nv[1])===String(cur[1])&&nv[2]===cur[2]&&String(nv[4])===String(cur[4]??'')&&nv[5]===(cur[5]||'')&&nv[6]===(cur[6]||'')&&!cur[3])return;
   if(group)group.push([no,d,cur.slice()]);
   const M=month(mk);M[no]=M[no]||{};
   if(isEmpty(nv))delete M[no][d];else M[no][d]=pack(nv);
@@ -815,12 +826,15 @@ function autofill(k){
   const B=S.base[k]||(S.base[k]={});newly.forEach(no=>B[no]=counts(no,k));
   if(n||newly.length)save();return n;
 }
-function applyBrush(no,d,b){
+// hk：休日出勤の区分（省略時は入力ボタンの「休日出勤」の選択）
+function applyBrush(no,d,b,hk){
+  if(hk===undefined)hk=hwMode;
   const K=kindById(b);if(K&&kindNat(K)!==natOf(no)&&group)(group.mis=group.mis||new Set()).add(no+'_'+d);
-  if(b==='#Y'){const cur=cell(no,d);let k=cur[0];if(!kindById(k))k=defKind(no);put(no,d,k,'','年休');return}
-  if(b==='')return put(no,d,'','','','');
-  if(b==='所'||b==='法')return put(no,d,b,'','');   // 休日にしたら残業は消す（休出時間は残す）
-  put(no,d,b,undefined,'','');                     // 勤務にしたら休出時間は消す
+  if(b==='#Y'){const cur=cell(no,d);let k=cur[0];if(!kindById(k)||cur[6])k=defKind(no);put(no,d,k,'','年休',undefined,undefined,'');return}
+  if(b==='')return put(no,d,'','','','',undefined,'');
+  if(b==='所'||b==='法')return put(no,d,b,'','',undefined,undefined,'');   // 休日にしたら残業は消す（休出時間は残す）
+  if(K&&hk)return put(no,d,b,'','','',undefined,hk);                     // 休日出勤：時間はシフトから出すので、残業・休出時間の手入力は消す
+  put(no,d,b,undefined,'','',undefined,'');                               // 勤務にしたら休出時間は消す
 }
 function select(no,d){
   document.querySelectorAll('#g td.sel').forEach(x=>x.classList.remove('sel'));
@@ -860,7 +874,7 @@ g.addEventListener('paste',e=>{
   for(const r of txt.replace(/\r/g,'').replace(/\n$/,'').split('\n')){
     if(i>=ids.length)break;const no=ids[i++];
     r.split('\t').forEach((v,j)=>{const d=sel.d+j;v=v.trim();if(d>nd())return;
-      if(v==='')return;else if(pick(v,no))applyBrush(no,d,pick(v,no));else if(/^(所定休?|休)$/.test(v))applyBrush(no,d,'所');else if(/^法定?休?$/.test(v))applyBrush(no,d,'法');else if(/^年休$/.test(v))applyBrush(no,d,'#Y');else{skip++;return}n++});
+      if(v==='')return;else if(pick(v,no))applyBrush(no,d,pick(v,no),'');else if(/^(所定休?|休)$/.test(v))applyBrush(no,d,'所');else if(/^法定?休?$/.test(v))applyBrush(no,d,'法');else if(/^年休$/.test(v))applyBrush(no,d,'#Y');else{skip++;return}n++});
   }
   end();toast(`${n}セルを貼り付けました`+(skip?`（記号が分からない ${skip}セルは飛ばしました）`:''));
 });
@@ -903,7 +917,7 @@ function checkMembers(ms){
     for(const s=new Date(s0);s<=new Date(y,mo-1,N);s.setDate(s.getDate()+7)){
       let cnt=0,sixth=0;const days=[];
       for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);const k=ymd(x.getFullYear(),x.getMonth()+1);days.push(x);
-        if(kindById(cell(m.no,x.getDate(),k)[0])){cnt++;if(cnt===6&&k===mk)sixth=x.getDate()}}
+        const cv=cell(m.no,x.getDate(),k);if(kindById(cv[0])&&!cv[6]){cnt++;if(cnt===6&&k===mk)sixth=x.getDate()}}
       if(cnt>=6){const md=x=>(x.getMonth()+1)+'/'+x.getDate();const inM=days.find(x=>x.getMonth()+1===mo).getDate();
         list.push({no:m.no,label:m.label,k:'w6',d:sixth||inM,t:`${md(days[0])}(土)〜${md(days[6])}(金)の週に労働日が ${cnt}日あります（週6日以上）`});
         (issues[m.no]=issues[m.no]||new Set()).add(sixth||inM);
@@ -926,23 +940,6 @@ function renderW6(){
 }
 $('#w6bar').addEventListener('click',e=>{const b=e.target.closest('button[data-no]');if(!b)return;const d=[...week6[b.dataset.no].days][0]||1;select(b.dataset.no,d);cellEl(b.dataset.no,d)?.scrollIntoView({block:'center',inline:'center'})});
 
-/* ===== 前月からコピー：前月で最後に全部の日が埋まっている週（日〜土）を、今月の空いている日に同じ曜日で写す（会社休日は除く） ===== */
-$('#btnCopyPrev').onclick=()=>{
-  const pk=addMonth(mk,-1),P=S.months[pk]||{},pN=ndOf(pk),H=holSet();
-  const pdow=d=>new Date(+pk.slice(0,4),+pk.slice(5)-1,d).getDay();
-  begin();let n=0,people=0;const skipped=[];
-  for(const m of members(false)){
-    const src=P[m.no]||{};let week=null;
-    for(let end=pN;end>=7&&!week;end--){if(pdow(end)!==6)continue;const ds=[];for(let d=end-6;d<=end;d++)ds.push(d);if(ds.every(d=>src[d]&&src[d][0]))week=ds}
-    if(!week){skipped.push(m.label);continue}
-    const byDow={};week.forEach(d=>byDow[pdow(d)]=src[d]);let c=0;
-    for(let d=1;d<=nd();d++){if(H.has(d))continue;const cur=cell(m.no,d);if((cur[0]||cur[2])&&!cur[3])continue;const v=byDow[dow(d)];if(v&&v[0]){put(m.no,d,v[0],'','',undefined,isTofu(m.org)?(v[5]||''):undefined);c++}}
-    if(c){n+=c;people++}
-  }
-  end();
-  toast(n?`前月の最後のまとまった1週間を、${people}名・空欄か初期値のままの ${n} セルに写しました（会社休日は除く・元に戻せます）`+(skipped.length?`。前月に埋まった週がない ${skipped.length}名は写していません`:''):'写せるシフトがありませんでした（前月に1週間すべて入力済みの週がありません）');
-};
-
 /* ===== CSV出力 ===== */
 function offKind(d,k){return S.opt.sun&&new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay()===0?'法定休日':'所定休日'}
 function rowsFor(m,from,to){
@@ -950,7 +947,8 @@ function rowsFor(m,from,to){
   for(let d=from;d<=to;d++){
     const r=new Array(HDR.length).fill(''),v=cell(m.no,d),K=kindById(v[0]);
     r[0]=m.no;r[1]=m.name;r[2]=`${Y}/${M}/${d}`;
-    if(K){r[5]='労働日';r[7]=K.s;r[8]=K.e;r[11]=K.b;if(v[2])r[18]=v[2];
+    if(K&&v[6]&&!v[2]){r[5]=v[6]==='法'?'法定休日':'所定休日';r[7]=K.s;r[8]=K.e;r[11]=K.b}   // 休日出勤：休日のまま予定時刻を入れる
+    else if(K){r[5]='労働日';r[7]=K.s;r[8]=K.e;r[11]=K.b;if(v[2])r[18]=v[2];
       else if(S.opt.ot&&+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
     else r[5]=v[0]==='法'?'法定休日':v[0]==='所'?'所定休日':offFor(m.no,mk,d)==='法'?'法定休日':'所定休日';
     out.push(r);
@@ -1157,17 +1155,17 @@ function sheetHTML(o){
       const v=cell(m.no,d),K=kindById(v[0]),w=dow(d),we=w===0||w===6||H.has(d),o2=(+v[1]||0)+(+v[4]||0);ot+=o2;
       let main='',cls=we?'we':'';
       let st='';
-      if(K){min+=workMin(K);if(v[2]){main='<div class="l pl">年休</div>';cls+=' pd'}else{main=`<div class="l">${hh(tm(K.s))}</div><div class="e">${hh(tm(K.e))}</div>`;st=`background:${colT(tm(K.s),tm(K.e))}`}}
+      if(K){if(v[2]){min+=workMin(K);main='<div class="l pl">年休</div>';cls+=' pd'}else{if(v[6])ot+=workMin(K)/60;else min+=workMin(K);main=`<div class="l">${hh(tm(K.s))}</div><div class="e">${hh(tm(K.e))}</div>`+(v[6]?'<span class="hq">休出</span>':'');st=`background:${colT(tm(K.s),tm(K.e))}`}}
       const ev=evMap[m.no]&&evMap[m.no][d];h+=`<td class="${cls}" style="${st}">${ev?'<i class="evm"></i>':''}${main}${o2?`<span class="o">+${o2}</span>`:''}</td>`;
     }
-    h+=`<td class="hr">${Math.round(min/6)/10}</td><td class="hr ot">${ot||''}</td></tr>`;
+    h+=`<td class="hr">${Math.round(min/6)/10}</td><td class="hr ot">${Math.round(ot*10)/10||''}</td></tr>`;
   }
   h+='</tbody></table>';
   return `<div class="sp"><div class="t1">MASUDA WORK SCHEDULE</div>
     <div class="t2"><span>Section：<b>${esc(shortOrg(o))}</b></span><span class="ym"><b>${y}</b>年 <b>${mo}</b>月</span><span class="lg">${legend}</span></div>
     ${h}
     ${evHTML}
-    <div class="ft">${esc(o.replace(/[\s　]+/g,' '))}　／　作成 ${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}　／　マスの上が出勤、下が退勤の時刻（例：8／17＝8:00〜17:00）。右上の赤い数字は残業・休日出勤の予定時間。左上の青い印はイベントのある日。灰色は休日</div></div>`;
+    <div class="ft">${esc(o.replace(/[\s　]+/g,' '))}　／　作成 ${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}　／　マスの上が出勤、下が退勤の時刻（例：8／17＝8:00〜17:00）。右上の赤い数字は残業・休日出勤の予定時間。「休出」は休日出勤（時間は右の残業+休出に含む）。左上の青い印はイベントのある日。灰色は休日</div></div>`;
 }
 const SHEET_CSS=`.sp{width:1123px;height:794px;padding:26px 30px;background:#fff;color:#111;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
 .sp *{box-sizing:border-box}.t1{font-size:24px;font-weight:800;letter-spacing:.01em}
@@ -1179,6 +1177,7 @@ const SHEET_CSS=`.sp{width:1123px;height:794px;padding:26px 30px;background:#fff
 .st .we{background:#d9d9d9}.st .sun{color:#c62828}.st .sat{color:#1f55b8}
 .st td.nm{text-align:left;padding:0 5px;font-size:10px;line-height:1.1}.st td.nm div{font-weight:700;overflow:hidden;text-overflow:ellipsis}.st td.nm small{color:#666;font-size:8px}
 .st td{position:relative}.st td .l{font-size:12px;font-weight:800;line-height:1.05}.st td .l.pl{font-size:9px}.st td .e{font-size:9px;line-height:1;color:#333}
+.st td .hq{position:absolute;bottom:0;right:1px;font-size:7px;color:#c62828;font-weight:800;line-height:1}
 .st td .o{position:absolute;top:0;right:1px;font-size:8px;color:#c62828;font-weight:800;line-height:1}
 .lgc{display:inline-block;padding:1px 7px;margin-right:5px;border-radius:4px;font-weight:700;font-size:11px}.lgc.pd{background:#f9c9d3}
 .st td.pd{background:#f9c9d3}.st td.fr{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.6) 4px 6px)!important}
@@ -1218,7 +1217,7 @@ function tofuSheetsHTML(o){
       for(const x of days){
         const v=cell(m.no,x.d,x.k),K=kindById(v[0]),memo=v[5]||'';let cls='',top='',st='';
         if(K&&v[2]){cls='pd';top=`<div class="off">${esc(/時間|半/.test(v[2])?v[2]:'有給')}</div>`}
-        else if(K){st=`background:${kColor(K,o)}`;top=`<div class="tm">${ft(tm(K.s))}<span>〜${ft(tm(K.e))}</span></div>`}
+        else if(K){st=`background:${kColor(K,o)}`;top=`<div class="tm">${ft(tm(K.s))}<span>〜${ft(tm(K.e))}${v[6]?'（休出）':''}</span></div>`}
         else{const off=v[0]||offFor(m.no,x.k,x.d);cls='we';top=`<div class="off">${off==='法'?'法定休':'所定休'}${+v[4]?'／休出':''}</div>`}
         h+=`<td class="${cls} ${x.inM?'':'om'}" style="${st}">${top}${memo?`<div class="mm">${esc(memo)}</div>`:''}</td>`;
       }
@@ -1272,11 +1271,11 @@ $('#btnPdf').onclick=()=>{
 
 /* ===== 起動 ===== */
 function fillOrgs(){const os=orgs();if(!(os.includes(org)||(org==='*'&&mode==='admin')))org=os[0];$('#orgSel').innerHTML=(mode==='admin'?`<option value="*" ${org==='*'?'selected':''}>全部署（${S.members.length}名）</option>`:'')+os.map(o=>`<option value="${esc(o)}" ${o===org?'selected':''}>${esc(o.replace(/　/g,' '))}（${S.members.filter(m=>m.org===o).length}名）</option>`).join('')}
-function fillMonths(){$('#mPrev').disabled=mk<=MIN_MK;$('#btnCopyPrev').disabled=mk<=MIN_MK;const n=new Date(),base=ymd(n.getFullYear(),n.getMonth()+1),set=new Set(Object.keys(S.months).filter(k=>Object.keys(S.months[k]).length));for(let i=-3;i<=6;i++)set.add(addMonth(base,i));set.add(mk);$('#monthSel').innerHTML=[...set].filter(k=>k>=MIN_MK).sort().reverse().map(k=>`<option value="${k}" ${k===mk?'selected':''}>${mlabel(k)}</option>`).join('')}
+function fillMonths(){$('#mPrev').disabled=mk<=MIN_MK;const n=new Date(),base=ymd(n.getFullYear(),n.getMonth()+1),set=new Set(Object.keys(S.months).filter(k=>Object.keys(S.months[k]).length));for(let i=-3;i<=6;i++)set.add(addMonth(base,i));set.add(mk);$('#monthSel').innerHTML=[...set].filter(k=>k>=MIN_MK).sort().reverse().map(k=>`<option value="${k}" ${k===mk?'selected':''}>${mlabel(k)}</option>`).join('')}
 async function go(k){if(k<MIN_MK)k=MIN_MK;$('#monthSel').disabled=true;const ok=await Net.ensure([addMonth(k,-1),k,addMonth(k,1)]);$('#monthSel').disabled=false;if(!ok){fillMonths();toast('シフトを読み込めませんでした。もう一度お試しください');return}mk=k;S.ui.mk=mk;autofill(mk);save();sel=null;fillMonths();render();renderEvents()}
 $('#monthSel').onchange=e=>go(e.target.value);
 $('#mPrev').onclick=()=>go(addMonth(mk,-1));$('#mNext').onclick=()=>go(addMonth(mk,1));
-$('#orgSel').onchange=e=>{org=e.target.value;S.ui.org=org;save();sel=null;brush='SEL';render();renderSide()};
+$('#orgSel').onchange=e=>{org=e.target.value;S.ui.org=org;save();sel=null;brush='SEL';hwMode='';render();renderSide()};
 /* 画面の切替：現場管理者（シフト入力・印刷・配布用PDF）／人事・労務管理者（全部署の表示、チェック、CSV出力、メンバー・種類・休日の設定、取り込み）
    単体版では誰でも切り替えられる。36協定レポートとつなぐときに、権限「人事」の人だけが開けるようにする */
 let mode=Net.admin?(S.ui.mode==='genba'?'genba':'admin'):'genba';
