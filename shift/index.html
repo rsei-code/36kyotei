@@ -180,6 +180,11 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .seg button{border:none;border-radius:0;background:none;padding:6px 14px;color:var(--ink-2)}
 .seg button.on{background:var(--accent);color:#fff;font-weight:600}
 body[data-mode=genba] .admin-only{display:none!important}
+/* 人事・労務の画面ではシフト表は閲覧だけ（入力ボタン・取り消しを出さない） */
+body[data-mode=admin] #pal,body[data-mode=admin] .hist{display:none!important}
+.ronote{display:none;font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 12px}
+body[data-mode=admin] .ronote{display:block}
+body[data-mode=admin] .g td.c{cursor:default}
 .g tfoot th,.g tfoot td{height:20px;font-size:11px;color:var(--ink-2)}
 .g tbody tr.mb th,.g tbody tr.mb td{border-bottom:1px solid var(--border)}
 /* とうふ工房：業務メモ */
@@ -283,6 +288,7 @@ details>summary{cursor:pointer}
       <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。とうふ工房は1週間ごとに1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員（派遣社員＝8000番以降は除く）・1か月分。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みCSV</button></div>
       </div>
       <div class="pal" id="pal" role="toolbar" aria-label="入力するシフト"></div>
+      <div class="ronote noprint">人事・労務の画面では、シフト表は閲覧だけです（シフト・残業・休出・メモは変えられません）。代わりに変えるときは、右上で「現場」に切り替えてください。</div>
     </div>
     <div class="w6bar" id="w6bar" role="alert"></div>
     <div class="gwrap" id="gwrap"><table class="g" id="g"></table></div>
@@ -720,7 +726,7 @@ function render(){
   h+=`<th class="sum s1" title="労働日数（年休を含む）。初回登録時と違うと赤字">労働日</th><th class="sum s2" title="法定休日の数。初回登録時と違うと赤字">法休</th><th class="sum s3" ${tv?'':'title="残業時間＋休日出勤時間の合計"'}>${tv?'':'残業+休出'}</th></tr></thead><tbody>`;
   if(tv&&ms.length){const DMv=dayMemo(org,mk);
     h+=`<tr class="dm"><th class="nm">その日の製造・出荷<span class="k" style="display:block;font-weight:400">部署全体のメモ</span></th>`;
-    for(let d=1;d<=N;d++)h+=`<td class="dmc ${H.has(d)?'hd':''}"><textarea class="dmemo" data-d="${d}" placeholder="" aria-label="${d}日 製造・出荷のメモ" title="${d}日の製造・出荷（例：揚げ出し・厚揚げ・湯葉／ヤマウラ 40セット）">${esc(DMv[d]||'')}</textarea></td>`;
+    for(let d=1;d<=N;d++)h+=`<td class="dmc ${H.has(d)?'hd':''}"><textarea class="dmemo" ${gridRO()?'readonly':''} data-d="${d}" placeholder="" aria-label="${d}日 製造・出荷のメモ" title="${d}日の製造・出荷（例：揚げ出し・厚揚げ・湯葉／ヤマウラ 40セット）">${esc(DMv[d]||'')}</textarea></td>`;
     h+='<td colspan="3" class="sumfill"></td></tr>'}
   if(!ms.length)h+=`<tr><td colspan="${N+4}" class="empty" style="max-width:none">この部署のメンバーがいません</td></tr>`;
   let lastOrg=null;
@@ -736,7 +742,7 @@ function render(){
       // とうふ工房：その人のその日の業務内容（例：社食、惣菜、とうふ/油揚げ）
       h+=`<tr class="mm tf2 ${devCls}">`;
       for(let d=1;d<=N;d++){const v=cell(m.no,d);
-        h+=`<td class="mmc ${H.has(d)?'hd':''}" data-no="${esc(m.no)}" data-d="${d}"><textarea class="memo" data-no="${esc(m.no)}" data-d="${d}" aria-label="${esc(m.label)} ${d}日 業務メモ" title="${esc(v[5]||m.label+'さんの業務内容')}">${esc(v[5]||'')}</textarea></td>`}
+        h+=`<td class="mmc ${H.has(d)?'hd':''}" data-no="${esc(m.no)}" data-d="${d}"><textarea class="memo" ${gridRO()?'readonly':''} data-no="${esc(m.no)}" data-d="${d}" aria-label="${esc(m.label)} ${d}日 業務メモ" title="${esc(v[5]||m.label+'さんの業務内容')}">${esc(v[5]||'')}</textarea></td>`}
       h+='<td colspan="3" class="sumfill"></td></tr>';
     }else if(showOt){
       // 残業時間は勤務の日だけ、休出時間は休日だけ入力できる
@@ -744,7 +750,7 @@ function render(){
       h+=`<tr class="ot mb ${devCls}"><th class="nm">残業・休出（時間）</th>`;
       for(let d=1;d<=N;d++){const v=cell(m.no,d),K=kindById(v[0]),f=K?(v[2]||v[6]?'':'ot'):'hw';
         if(K&&v[6]&&!v[2]){h+=`<td class="${H.has(d)?'hd':''}"><span class="hwh" title="休日出勤の予定時間（シフトの時刻から自動）">${Math.round(workMin(K)/6)/10}</span></td>`;continue}
-        h+=`<td class="${H.has(d)?'hd':''}">${f?`<input class="oti ${f}" inputmode="decimal" data-f="${f}" data-no="${esc(m.no)}" data-d="${d}" value="${esc(f==='ot'?v[1]:(v[4]??''))}" title="${f==='ot'?'残業時間':'休日出勤の時間'}" aria-label="${esc(m.label)} ${d}日 ${f==='ot'?'残業':'休出'}">`:''}</td>`}
+        h+=`<td class="${H.has(d)?'hd':''}">${f?`<input class="oti ${f}" ${gridRO()?'readonly':''} inputmode="decimal" data-f="${f}" data-no="${esc(m.no)}" data-d="${d}" value="${esc(f==='ot'?v[1]:(v[4]??''))}" title="${f==='ot'?'残業時間':'休日出勤の時間'}" aria-label="${esc(m.label)} ${d}日 ${f==='ot'?'残業':'休出'}">`:''}</td>`}
       h+='<td colspan="3" class="sumfill"></td></tr>';
     }
   }
@@ -858,14 +864,18 @@ function select(no,d){
   document.querySelectorAll('#g td.sel').forEach(x=>x.classList.remove('sel'));
   sel={no,d};const c=cellEl(no,d);if(c){c.classList.add('sel');c.focus({preventScroll:false})}
 }
+// 人事・労務の画面ではシフト表を変えられない
+const gridRO=()=>mode==='admin';
+const roToast=()=>toast('人事・労務の画面では変更できません。変えるときは右上で「現場」に切り替えてください');
 const g=$('#g');
 g.addEventListener('pointerdown',e=>{
-  const c=e.target.closest('td.c');if(!c)return;e.preventDefault();select(c.dataset.no,+c.dataset.d);if(brush==='SEL')return;begin();painting=true;applyBrush(c.dataset.no,+c.dataset.d,brush);quick(c)});
+  const c=e.target.closest('td.c');if(!c)return;e.preventDefault();select(c.dataset.no,+c.dataset.d);if(brush==='SEL'||gridRO())return;begin();painting=true;applyBrush(c.dataset.no,+c.dataset.d,brush);quick(c)});
 g.addEventListener('pointerover',e=>{if(!painting)return;
   const c=e.target.closest('td.c');if(!c)return;applyBrush(c.dataset.no,+c.dataset.d,brush);quick(c)});
 addEventListener('pointerup',()=>{if(painting){painting=false;end();if(sel)select(sel.no,sel.d)}});
 // 業務メモ・製造出荷メモを手で入力したとき
 g.addEventListener('change',e=>{const t=e.target;
+  if(gridRO()&&t.matches('textarea.memo,textarea.dmemo')){roToast();render();return}
   if(t.classList.contains('memo')){begin();setMemo(t.dataset.no,+t.dataset.d,t.value);commitMemo();t.title=t.value.trim()}
   else if(t.classList.contains('dmemo'))setDayMemo(org,mk,+t.dataset.d,t.value)});
 g.addEventListener('focusout',e=>{if(e.target.matches('textarea.memo,textarea.dmemo'))e.target.scrollTop=0});
@@ -879,12 +889,13 @@ g.addEventListener('keydown',e=>{
   const ids=members(false).map(m=>m.no);let i=ids.indexOf(sel.no),d=sel.d;
   const it=palItems(),key=e.key.toUpperCase();
   const hit=it.find(x=>x.key&&x.key!=='Del'&&x.key===key);
-  if(hit&&!e.ctrlKey&&!e.metaKey){begin();applyBrush(sel.no,d,hit.b);end();select(sel.no,Math.min(nd(),d+1));e.preventDefault();return}
+  if(hit&&!e.ctrlKey&&!e.metaKey){if(gridRO()){roToast();e.preventDefault();return}begin();applyBrush(sel.no,d,hit.b);end();select(sel.no,Math.min(nd(),d+1));e.preventDefault();return}
   const mv={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowDown:[1,0],ArrowUp:[-1,0]}[e.key];
   if(mv){i=Math.max(0,Math.min(ids.length-1,i+mv[0]));d=Math.max(1,Math.min(nd(),d+mv[1]));select(ids[i],d);e.preventDefault()}
 });
 g.addEventListener('paste',e=>{
   if(e.target.matches('input,textarea')||!sel)return;
+  if(gridRO()){e.preventDefault();roToast();return}
   const txt=(e.clipboardData||window.clipboardData).getData('text');if(!txt)return;e.preventDefault();
   const byCode={};S.kinds.forEach(k=>{if(!k.hidden)byCode[k.code+'|'+kindNat(k)]=k.id});const pick=(v,no)=>byCode[v+'|'+natOf(no)]||byCode[v+'|jp']||byCode[v+'|fr'];
   const ids=members(false).map(m=>m.no);let i=ids.indexOf(sel.no),n=0,skip=0;
@@ -897,7 +908,7 @@ g.addEventListener('paste',e=>{
   end();toast(`${n}セルを貼り付けました`+(skip?`（記号が分からない ${skip}セルは飛ばしました）`:''));
 });
 g.addEventListener('change',e=>{
-  const t=e.target;if(!t.classList.contains('oti'))return;
+  const t=e.target;if(!t.classList.contains('oti'))return;if(gridRO()){roToast();render();return}
   let v=t.value.trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
   const f=t.dataset.f,cur=cell(t.dataset.no,+t.dataset.d);
   if(v&&(isNaN(+v)||+v<0||+v>=24)){t.value=f==='hw'?(cur[4]??''):cur[1];toast((f==='hw'?'休出時間':'残業時間')+'は0〜24の数字（時間）で入力してください');return}
@@ -906,7 +917,7 @@ g.addEventListener('change',e=>{
 });
 let redo=[];
 // 取り消し・やり直し：入っている値を記録してから入れ替える
-function swapHist(from,to){const h=from.pop();if(!h)return;if(h.mk!==mk){mk=h.mk;S.ui.mk=mk;fillMonths()}const M=month(mk);const back=[];h.g.slice().reverse().forEach(([no,d,v])=>{back.push([no,d,cell(no,d).slice()]);M[no]=M[no]||{};if(isEmpty(v))delete M[no][d];else M[no][d]=v});to.push({mk,g:back});save();render()}
+function swapHist(from,to){if(gridRO()){roToast();return}const h=from.pop();if(!h)return;if(h.mk!==mk){mk=h.mk;S.ui.mk=mk;fillMonths()}const M=month(mk);const back=[];h.g.slice().reverse().forEach(([no,d,v])=>{back.push([no,d,cell(no,d).slice()]);M[no]=M[no]||{};if(isEmpty(v))delete M[no][d];else M[no][d]=v});to.push({mk,g:back});save();render()}
 function undo(){swapHist(hist,redo)}
 function redoFn(){swapHist(redo,hist)}
 $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redoFn;
