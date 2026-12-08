@@ -314,8 +314,8 @@ details>summary{cursor:pointer}
     </div>
     <div class="card">
       <div class="ch"><h2>シフトの種類</h2><span class="spacer"></span><button id="btnAddKind">新しいシフトを作成</button><button id="btnSaveKinds" class="primary">保存</button></div>
-      <p class="desc">チェックを入れたものが、この部署の入力ボタンに出ます。シフト名は時刻から自動で付きます（全部署共通）。日をまたぐ勤務は 28:00 のように入力します。「固定用」にチェックを入れたシフトは入力ボタンに出ず、メンバーの「平日の初期シフト」でだけ選べます（時間が決まっている人用）。</p>
-      <div class="scroll"><table class="f"><thead><tr><th>使う</th><th title="入力ボタンに出さず、平日の初期シフトでだけ使う">固定用</th><th>シフト名</th><th>開始</th><th>終了</th><th>休憩予定時刻</th></tr></thead><tbody id="kindBody"></tbody></table></div>
+      <p class="desc">チェックを入れたものが、この部署の入力ボタンに出ます。シフト名は時刻から自動で付きます（全部署共通）。日をまたぐ勤務は 28:00 のように入力します。「固定用」にチェックを入れたシフトは入力ボタンに出ず、メンバーの「平日の初期シフト」でだけ選べます（時間が決まっている人用。その人はシフト表に出なくなります）。「ボタン非表示」は入力ボタンに出さないだけで、その人はシフト表・配布用PDFにふつうに出ます。使わなくなったシフトは「削除」で消せます（入力済みの日はそのまま残ります）。</p>
+      <div class="scroll"><table class="f"><thead><tr><th>使う</th><th title="入力ボタンに出さず、平日の初期シフトでだけ使う。この初期シフトの人はシフト表・配布用PDFにも出ない">固定用</th><th title="入力ボタンに出さず、平日の初期シフトでだけ使う。この初期シフトの人もシフト表・配布用PDFにはふつうに出る">ボタン<br>非表示</th><th>シフト名</th><th>開始</th><th>終了</th><th>休憩予定時刻</th><th style="width:52px"></th></tr></thead><tbody id="kindBody"></tbody></table></div>
     </div>
     <div class="card">
       <div class="ch"><h2>会社休日</h2><span class="spacer"></span><button id="btnSaveHol" class="primary">保存</button></div>
@@ -663,7 +663,7 @@ function deptKindsFor(org){
 let brush='SEL',sel=null,painting=false,hist=[],group=null,issues={},week6={};
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
-  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(nat==='all'||kindNat(k)===nat));
+  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&!k.nobtn&&(nat==='all'||kindNat(k)===nat));
   const ord=[...ks.filter(k=>kindNat(k)==='jp'),...ks.filter(k=>kindNat(k)==='fr')];
   return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:brLabel(k),tip:(kindNat(k)==='fr'?'【外国人用】':'【日本人用】')+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:kindNat(k),key:i<9?String(i+1):i===9?'0':''})),
     {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'#K',label:'休出',sub:'休日出勤',key:'K',hk:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'}];
@@ -1016,14 +1016,20 @@ $('#btnCsv').onclick=()=>{
 function renderSide(){
   renderEvents();
   $('#memOrg').textContent=orgLabel();
-  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${org==='*'?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">平日（月〜金）</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
+  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${org==='*'?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">平日（月〜金）</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
   const use=new Set(deptKinds());
-  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${org==='*'?'disabled title="部署を選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><span class="chip ${kindNat(k)}" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td></tr>`).join('');
+  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${org==='*'?'disabled title="部署を選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><input type="checkbox" class="nb" ${k.nobtn?'checked':''} title="入力ボタンに出さない（初期シフトとしてだけ使う。その人はシフト表に出る）" aria-label="${esc(k.code)}を入力ボタンに出さない"></td><td><span class="chip ${kindNat(k)}" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td><td><button type="button" class="kdel" style="padding:2px 8px;font-size:12px" title="このシフトを削除（入力済みの日はそのまま残ります）">削除</button></td></tr>`).join('');
   $('#holTxt').value=S.hol.map(h=>h[0]+(h[1]?' '+h[1]:'')).join('\n');
 }
 $('#memBody').addEventListener('change',e=>{const tr=e.target.closest('tr[data-no]');if(!tr)return;
   if(e.target.classList.contains('dk')){const n=setDefKind(tr.dataset.no,e.target.value);render();renderSide();toast(`初期シフトを変えました（初期値のままだった ${n}日を置き換え）`+(isFixed(tr.dataset.no)?'。固定用のシフトなので、この人はシフト表に出なくなります':''))}
   else if(e.target.classList.contains('pt')){const n=setPattern(tr.dataset.no,e.target.value);render();renderSide();toast(`出勤日を変えました（初期値のままだった ${n}日を置き換え）`)}});
+$('#kindBody').addEventListener('click',e=>{const b=e.target.closest('.kdel');if(!b)return;const K=S.kinds[+b.closest('tr').dataset.i];if(!K)return;
+  const users=S.members.filter(m=>defId(m.no)===K.id);
+  if(users.length){toast(`「${K.code}」は ${users.map(m=>m.name).join('・')} さんの初期シフトです。先に初期シフトを変えてから削除してください`);return}
+  if(!confirm(`シフト「${K.code}」を削除しますか？（入力ボタンと選択肢から消えます。すでに入力済みの日はそのまま残ります）`))return;
+  K.hidden=true;for(const o in S.deptKinds)S.deptKinds[o]=S.deptKinds[o].filter(id=>id!==K.id);
+  if(brush===K.id)brush='SEL';save();render();renderSide();toast(`シフト「${K.code}」を削除しました`)});
 $('#btnAddKind').onclick=()=>{
   const os=orgs();
   showModal(`<h2>新しいシフトを作成</h2>
@@ -1032,7 +1038,8 @@ $('#btnAddKind').onclick=()=>{
       <label>開始 <input type="text" id="nkS" placeholder="8:00" style="width:80px"> 終了 <input type="text" id="nkE" placeholder="17:00" style="width:80px"></label>
       <label style="display:block">休憩予定時刻（「/」区切り）<br><input type="text" id="nkB" placeholder="10:00-10:05/12:00-12:45/15:00-15:10" style="width:100%"></label>
       <div class="small" id="nkInfo" style="min-height:18px"></div>
-      <label class="small"><input type="checkbox" id="nkFx"> 固定用（入力ボタンに出さず、メンバーの「平日の初期シフト」でだけ使う）</label>
+      <label class="small"><input type="checkbox" id="nkFx"> 固定用（入力ボタンに出さず、メンバーの「平日の初期シフト」でだけ使う。その人はシフト表に出なくなる）</label>
+      <label class="small"><input type="checkbox" id="nkNb"> ボタン非表示（入力ボタンに出さず、「平日の初期シフト」でだけ使う。その人はシフト表にふつうに出る）</label>
       <div class="small" style="margin-top:6px">使う部署（入力ボタンに出す部署）</div>
       <div style="max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px 10px">${os.map(o=>`<label class="small" style="padding:2px 0"><input type="checkbox" class="nkO" value="${esc(o)}" ${o===org?'checked':''}> ${esc(o.replace(/[\s\u3000]+/g,' '))}</label>`).join('')}</div>
     </div>
@@ -1049,10 +1056,10 @@ $('#btnAddKind').onclick=()=>{
     if(b&&!b.split('/').every(x=>/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(x)&&tm(x.split('-')[0])<tm(x.split('-')[1]))){$('#nkErr').textContent='休憩は「12:00-12:45」の形で、複数なら「/」で区切って入力してください';return}
     const same=S.kinds.find(k=>tm(k.s)===tm(s)&&tm(k.e)===tm(e)&&nb(k.b)===nb(b));
     if(same&&!same.hidden){$('#nkErr').textContent=`同じ時刻・休憩のシフト「${same.code}」がすでにあります`;return}
-    const fx=$('#nkFx').checked;
-    if(same){same.hidden=false;if(fx)same.fixed=true;else delete same.fixed;document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(same.id))S.deptKinds[o]=[...cur,same.id]});save();closeModal();render();renderSide();toast(`シフト「${same.code}」を作成しました`);return}
+    const fx=$('#nkFx').checked,nbt=$('#nkNb').checked;
+    if(same){same.hidden=false;if(fx)same.fixed=true;else delete same.fixed;if(nbt)same.nobtn=true;else delete same.nobtn;document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(same.id))S.deptKinds[o]=[...cur,same.id]});save();closeModal();render();renderSide();toast(`シフト「${same.code}」を作成しました`);return}
     let id='作成 '+s+'-'+e,j=2;while(kindById(id))id='作成 '+s+'-'+e+' ('+(j++)+')';
-    S.kinds.push(Object.assign({id,code:'',pat:'',s,e,b,cat:'他'},fx?{fixed:true}:{}));
+    S.kinds.push(Object.assign({id,code:'',pat:'',s,e,b,cat:'他'},fx?{fixed:true}:{},nbt?{nobtn:true}:{}));
     document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(id))S.deptKinds[o]=[...cur,id]});
     normKinds();save();closeModal();render();renderSide();toast(`シフト「${kindById(id).code}」を作成しました`);
   };
@@ -1062,8 +1069,9 @@ $('#btnSaveKinds').onclick=()=>{
   rows.forEach(tr=>{const k=S.kinds[+tr.dataset.i];const cd=k.code,s=tr.querySelector('.s').value.trim(),e=tr.querySelector('.e').value.trim();
     if(tm(s)==null||tm(e)==null)errs.push(`${cd}：時刻は「8:00」の形で入力してください`);
     Object.assign(k,{s,e,b:tr.querySelector('.b').value.trim()});
-    if(tr.querySelector('.fx').checked)k.fixed=true;else delete k.fixed;});
-  if(brush!=='SEL'&&kindById(brush)&&kindById(brush).fixed)brush='SEL';
+    if(tr.querySelector('.fx').checked)k.fixed=true;else delete k.fixed;
+    if(tr.querySelector('.nb').checked)k.nobtn=true;else delete k.nobtn;});
+  if(brush!=='SEL'&&kindById(brush)&&(kindById(brush).fixed||kindById(brush).nobtn))brush='SEL';
   if(errs.length){toast(errs[0]);return}
   if(org!=='*')S.deptKinds[org]=rows.filter(tr=>tr.querySelector('.u').checked).map(tr=>S.kinds[+tr.dataset.i].id);
   normKinds();
