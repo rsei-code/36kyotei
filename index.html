@@ -253,6 +253,10 @@ a.appLink .arw{font-size:15px;margin-left:1px}
 .form label{display:block;font-size:12px;color:var(--ink-2);margin:12px 0 4px}
 .form input{width:100%;padding:8px 10px}
 .form .err{color:var(--critical);font-size:13px;min-height:20px;margin-top:8px}
+.mailPrev{max-height:55vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:10px 0 14px}
+.mailPrev table td{vertical-align:top}
+.mailPrev details summary{cursor:pointer;color:var(--accent);font-size:12px}
+.mailPrev pre{white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.6;background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:400;display:none;align-items:center;justify-content:center;color:#fff;font-size:15px}
 #busy>span{background:rgba(0,0,0,.7);padding:12px 20px;border-radius:8px;display:flex;align-items:center}
 @media print{
@@ -313,7 +317,6 @@ a.appLink .arw{font-size:15px;margin-left:1px}
       <label class="item"><span>協定の起算月<small>年間累計・回数カウントの開始月</small></span><select id="cfStart"></select></label>
       <label class="item"><span>所定休日（土曜等）の労働を時間外に含める<small>週40h超となる前提で法定時間外として扱う</small></span><input type="checkbox" id="cfInclShotei"></label>
       <label class="item"><span>役員を対象外にする<small>雇用区分「役員」</small></span><input type="checkbox" id="cfExclYakuin"></label>
-      <label class="item"><span>アラートメールを送る<small>CSV登録時、段階（注意40h超／超過45h超／超過80h超）が上がった人を、担当の現場管理者と人事にメールで通知</small></span><input type="checkbox" id="cfAlert"></label>
       <label class="item"><span>除外する従業員番号<small>カンマ区切り（管理監督者など）</small></span><input type="text" id="cfExclNos" style="width:150px" placeholder="例: 28,8000"></label>
       <label class="item"><span>注意ライン（月・時間外）<small>早期フォロー対象</small></span><span><input type="number" id="cfWarn" step="1"> h</span></label>
       <label class="item"><span>原則の上限（月）<small>法定：45h</small></span><span><input type="number" id="cfMonth" step="1"> h</span></label>
@@ -439,7 +442,7 @@ a.appLink .arw{font-size:15px;margin-left:1px}
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEFAULT_CONF={start:4,inclShotei:true,exclYakuin:true,exclNos:'',warn:40,month:45,year:360,spMonth:100,spYear:720,spCount:6,hard:100,avg:80,alert:false};
+const DEFAULT_CONF={start:4,inclShotei:true,exclYakuin:true,exclNos:'',warn:40,month:45,year:360,spMonth:100,spYear:720,spCount:6,hard:100,avg:80};
 let conf=Object.assign({},DEFAULT_CONF);
 let store={months:{}};
 let mode='admin', gOrg='', showHok=false;
@@ -571,7 +574,7 @@ function ingest(text,fileName,target){
 }
 async function loadFiles(files){
   if(!user||user.role!=='人事') return;
-  const loaded=[],errs=[],tmp={},alertRes=[];
+  const loaded=[],errs=[],tmp={};
   for(const f of files){
     try{const buf=await f.arrayBuffer();ingest(decode(buf),f.name,tmp)}
     catch(e){errs.push(f.name+'：'+e.message)}
@@ -587,15 +590,44 @@ async function loadFiles(files){
     const M=tmp[k];busy(true,mlabel(k)+'（'+M.minDay+'日〜'+M.maxDay+'日）を登録中…');
     const emps=[],days=[];
     for(const no in M.emps){const e=M.emps[no];emps.push([no,e.name,e.org,e.kbn]);e.days.forEach(d=>days.push([no,...d]))}
-    try{const res=await api('uploadMonth',token,{month:k,from:M.minDay,to:M.maxDay,fileName:M.fileName,emps,days});loaded.push(k);if(res&&res.alert)alertRes.push(res.alert)}
+    try{await api('uploadMonth',token,{month:k,from:M.minDay,to:M.maxDay,fileName:M.fileName,emps,days});loaded.push(k)}
     catch(e){if(e.message==='SESSION_EXPIRED'){busy(false);return}errs.push(mlabel(k)+'：'+e.message)}
   }
   busy(false);
-  if(loaded.length){busy(true,'最新データを取得中…');try{await reload()}catch(e){}busy(false);curMonth=loaded.sort().slice(-1)[0];render();toast(plan+' を登録しました'+ovlMsg);
-    const al=alertRes.find(a=>a.sent||a.error||a.quotaOut);
-    if(al) setTimeout(()=>toast(al.error?'アラートメールを送れませんでした：'+al.error:al.quotaOut?'メールの1日の送信上限に達したため、一部のアラートを送れませんでした':`アラートメールを送信しました（対象 ${al.people}名・宛先 ${al.sent}件）`),3600);}
-  if(errs.length) showModal('<h2>読み込みエラー</h2><p>'+errs.map(esc).join('<br>')+'</p><button onclick="document.getElementById(\'modalBg\').style.display=\'none\'">閉じる</button>');
+  if(loaded.length){busy(true,'最新データを取得中…');try{await reload()}catch(e){}busy(false);curMonth=loaded.sort().slice(-1)[0];render();toast(plan+' を登録しました'+ovlMsg);}
+  if(errs.length&&!loaded.length) showModal('<h2>読み込みエラー</h2><p>'+errs.map(esc).join('<br>')+'</p><button onclick="document.getElementById(\'modalBg\').style.display=\'none\'">閉じる</button>');
   render();
+  // 登録できた月があれば、メールを送るかどうかを確認（読み込みエラーがあればその画面に一緒に出す）
+  if(loaded.length) askReportMail(curMonth,errs);
+}
+// ---------- 取込後のメール配信 ----------
+// 管理者マスタの「メール配信」にチェックがある人へ、人事＝全社、現場＝担当部署の状況を送る。送る前に宛先と文面を確認する
+async function askReportMail(month,errs){
+  let pv;
+  busy(true,'メールの宛先を確認中…');
+  try{pv=await api('sendReportMail',token,month,true)}
+  catch(e){busy(false);if(e.message!=='SESSION_EXPIRED')toast('メールの準備ができませんでした：'+e.message);return}
+  busy(false);
+  const errHtml=errs&&errs.length?`<div class="alert">読み込めなかったファイルがあります：<br>${errs.map(esc).join('<br>')}</div>`:'';
+  const close=()=>{modalLocked=false;$('#modalBg').style.display='none'};
+  if(!pv.mails.length){
+    showModal(`<h2>メール配信</h2>${errHtml}<p class="small">管理者マスタの「メール配信」にチェックが入っている人がいないため、メールは送りません。</p><button id="mmClose">閉じる</button>`);
+    $('#mmClose').onclick=close;return;
+  }
+  const rows=pv.mails.map(m=>`<tr><td>${esc(m.name)}<div class="small">${esc(m.to)}</div></td><td>${m.role==='人事'?'全社':'担当部署'}</td><td>${esc(m.subject)}<details><summary>文面を見る</summary><pre>${esc(m.body)}</pre></details></td></tr>`).join('');
+  showModal(`<h2>${mlabel(month)}の状況をメールで送りますか？</h2>${errHtml}
+    <p class="small" style="margin:6px 0 0">「メール配信」にチェックがある ${pv.mails.length}名に送ります。人事には全社、現場管理者には担当部署の状況が届きます。</p>
+    <div class="mailPrev"><table><thead><tr><th>宛先</th><th>内容</th><th>件名</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="display:flex;gap:8px"><button class="primary" id="mmSend">${pv.mails.length}名に送信する</button><button id="mmSkip">今回は送らない</button></div>`,true);
+  $('#mmSkip').onclick=close;
+  $('#mmSend').onclick=async()=>{
+    close();busy(true,'メールを送信中…');
+    try{const r=await api('sendReportMail',token,month,false);busy(false);
+      const ng=(r.failed||[]).map(f=>f.name+'（'+f.error+'）');
+      if(ng.length) showModal(`<h2>メール配信</h2><p>${r.sent}名に送信しました。次の方には送れませんでした。</p><p class="small">${ng.map(esc).join('<br>')}</p><button id="mmClose">閉じる</button>`),$('#mmClose').onclick=close;
+      else toast(`${r.sent}名にメールを送信しました`);
+    }catch(e){busy(false);if(e.message!=='SESSION_EXPIRED')toast('メールを送れませんでした：'+e.message)}
+  };
 }
 
 // ---------- calculation ----------
@@ -1095,7 +1127,7 @@ document.addEventListener('click',e=>{
 });
 // settings
 const startSel=$('#cfStart');startSel.innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}月</option>`).join('');
-const F={cfStart:'start',cfInclShotei:'inclShotei',cfExclYakuin:'exclYakuin',cfExclNos:'exclNos',cfWarn:'warn',cfMonth:'month',cfYear:'year',cfSpMonth:'spMonth',cfSpYear:'spYear',cfSpCount:'spCount',cfAvg:'avg',cfAlert:'alert'};
+const F={cfStart:'start',cfInclShotei:'inclShotei',cfExclYakuin:'exclYakuin',cfExclNos:'exclNos',cfWarn:'warn',cfMonth:'month',cfYear:'year',cfSpMonth:'spMonth',cfSpYear:'spYear',cfSpCount:'spCount',cfAvg:'avg'};
 function fillConf(){for(const id in F){const el=document.getElementById(id),v=conf[F[id]];if(el.type==='checkbox')el.checked=!!v;else el.value=v}}
 fillConf();
 for(const id in F){document.getElementById(id).addEventListener('change',e=>{const el=e.target;let v=el.type==='checkbox'?el.checked:el.value;if(el.type==='number'||id==='cfStart')v=+v||DEFAULT_CONF[F[id]];conf[F[id]]=v;render();saveConfSoon()})}
