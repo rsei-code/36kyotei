@@ -256,8 +256,7 @@ a.appLink .arw{font-size:15px;margin-left:1px}
 .mailPrev{max-height:55vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:10px 0 14px}
 .mailPrev table td{vertical-align:top}
 .mailPrev details summary{cursor:pointer;color:var(--accent);font-size:12px}
-.mailPrev .mailHtml{background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
-.mailPrev .mailHtml div{font-size:12px!important;color:var(--ink)!important}
+.mailPrev .mailHtml{margin:6px 0 2px;max-width:640px;color:#222}
 .mailPrev pre{white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.6;background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:400;display:none;align-items:center;justify-content:center;color:#fff;font-size:15px}
 #busy>span{background:rgba(0,0,0,.7);padding:12px 20px;border-radius:8px;display:flex;align-items:center}
@@ -406,7 +405,7 @@ a.appLink .arw{font-size:15px;margin-left:1px}
       数値はすべて <b>残業時間 ＋ 休日労働時間</b>（勤怠システムの「月間残業時間＋月間休日労働時間」と同じ）です。<br>
       <b>正常</b>：月40時間以下　<b>注意</b>：月40時間超　<b>超過(45h超)</b>：月45時間超（特別条項の適用。年6回まで）<br>
       <b>超過(80h超)</b>：月80時間超、または上限に抵触（月100時間以上、2〜6か月平均80時間超、年720時間超、45時間超が年7回以上）<br>
-      上部の人数の「年度累計」は、協定年度の起算月から対象月までに1回以上該当した人数です（同じ人は1名、退職者を含む）。人数の箱は月の時間外で数えます（40h超＝40h超45h以下、45h超＝45h超の月。年360h超だけで「超過(45h超)」判定になった人は「年間360h超」の箱に出ます）。<br>
+      上部の人数の「年度累計」は、協定年度の起算月から対象月までに1回以上該当した人数です（同じ人は1名、退職者を含む）。人数の箱は重ならないように、その月の一番重い箱にだけ数えます（80h超＝判定「超過(80h超)」、45〜80h＝それ以外で時間外45h超、40〜45h＝それ以外で時間外40h超）。年360h超だけで「超過(45h超)」判定になった人は「年間360h超」の箱に出ます。特別条項の発動回数は、80h超の月も含めて45h超の月を数えます。<br>
       全社・日本人・外国人の平均は在籍者1人あたりの値で、年間累計は各月の1人あたり平均の合計です。外国人は従業員番号5000番以降、日本人はそれ以外で分けています。<br>
       時間数・回数は人事画面の「設定」の値に従います。年度累計と2〜6か月平均は、登録済みの月だけで計算します（不足がある場合は画面上部に表示）。
     </div>
@@ -730,13 +729,16 @@ function renderAlerts(){
 let lvCache={};
 function monthRes(m){return lvCache[m]||(lvCache[m]=compute(m))}
 // 人数の箱（単月／年度累計）。年度累計＝起算月〜対象月に1回以上該当した人の実人数（退職者を含む）
-// 80h超：判定「超過(80h超)」（月80h超・上限抵触）／45h超：月の時間外が45h超（80h超の月も含む。特別条項の発動回数と同じ数え方）／40h超：月の時間外が40h超45h以下
+// 人数の箱は重ならないように、1人を一番重い箱の1つだけに入れる（メール配信と同じ数え方）
+// 80h超：判定「超過(80h超)」（月80h超・上限抵触）／45〜80h：それ以外で月の時間外が45h超／40〜45h：それ以外で月の時間外が40h超
+// ※特別条項の発動回数（45h超の月の数）は、これとは別に80h超の月も含めて数える
+const boxOf=r=>r.lvl===3?3:r.H>conf.month*60?2:r.H>conf.warn*60?1:0;
 const lvGroups={};
 const LVDEF=()=>[
   null,
-  {t:`注意（${conf.warn}h超）`,c:'var(--warning)',b:'var(--warning-bg)',foot:'残業の抑制を検討',hit:r=>r.H>conf.warn*60&&r.H<=conf.month*60,why:r=>'時間外 '+hm(r.H)},
-  {t:`超過（${conf.month}h超）`,c:'var(--critical)',b:'var(--critical-bg)',foot:`特別条項の適用（年${conf.spCount}回まで）`,hit:r=>r.H>conf.month*60,why:r=>'時間外 '+hm(r.H)+'（年'+r.cnt45+'回目）'},
-  {t:`超過（${conf.avg}h超）`,c:'var(--over)',b:'var(--over-bg)',foot:'産業医との面談が必要',hit:r=>r.lvl===3,why:r=>r.reasons.filter(x=>!/注意ライン/.test(x)).join('・')}];
+  {t:`注意（${conf.warn}〜${conf.month}h）`,c:'var(--warning)',b:'var(--warning-bg)',foot:'残業の抑制を検討',hit:r=>boxOf(r)===1,why:r=>'時間外 '+hm(r.H)},
+  {t:`超過（${conf.month}〜${conf.avg}h）`,c:'var(--critical)',b:'var(--critical-bg)',foot:`特別条項の適用（年${conf.spCount}回まで）`,hit:r=>boxOf(r)===2,why:r=>'時間外 '+hm(r.H)+'（年'+r.cnt45+'回目）'},
+  {t:`超過（${conf.avg}h超）`,c:'var(--over)',b:'var(--over-bg)',foot:'産業医との面談が必要',hit:r=>boxOf(r)===3,why:r=>r.reasons.filter(x=>!/注意ライン/.test(x)).join('・')}];
 function lvlBoxes(nowRows,pred,first,key,single){
   const fy=fyMonths(curMonth), upto=fy.slice(0,fy.indexOf(curMonth)+1), D=LVDEF();
   const nowNos=new Set(nowRows.map(r=>r.no));
@@ -759,7 +761,7 @@ function lvlBoxes(nowRows,pred,first,key,single){
     <div class="py" data-lvy="${l}" role="button" tabindex="0"><span>年度累計<i class="more">一覧 ›</i></span>${v(G.ys[l].size)}</div></div><div class="foot">${d.foot}${ret?`<br>年度累計のうち退職者 ${ret}名`:''}</div></div>`};
   return `<div class="kpi"><div class="label">${first.label}<small>（${mshort(curMonth)}時点）</small></div><div class="value num">${nowRows.length}<small>名</small></div><div class="foot">${first.foot}</div></div>`+
     box(3)+box(2)+box(1)+yearBox(nowRows,key)+
-    `<div class="kpiNote">※ 単月：対象月に在籍した人。年度累計：${mlabel(fy[0])}〜${mlabel(curMonth)}に1回以上該当した人数で、<b>退職者も含みます</b>。月ごとに数えるため、複数の箱に入る人がいます（${conf.month}h超の箱は${conf.avg}h超の月も含み、特別条項の発動回数と同じ数え方です）。</div>`;
+    `<div class="kpiNote">※ 単月：対象月に在籍した人。年度累計：${mlabel(fy[0])}〜${mlabel(curMonth)}に1回以上該当した人数で、<b>退職者も含みます</b>。1か月の中では、一番重い箱にだけ数えます（重なりなし）。月ごとに数えるため、年度累計では複数の箱に入る人がいます。</div>`;
 }
 // 年間の時間外（原則の上限 年360h）。在籍者のみ
 function yearBox(nowRows,key){
@@ -939,14 +941,14 @@ function orgAgg(){
   upto.forEach(m=>{const M=store.months[m];if(M)for(const no in M.emps){const e=M.emps[no];if(!excluded(no,e))orgs.add(e.org)}});
   return [...orgs].map(org=>{
     const a=aggT(e=>e.org===org), rs=curRes.filter(r=>r.org===org);
-    return {org,n:rs.length,a,w1:rs.filter(r=>r.lvl===1).length,o45:rs.filter(r=>r.lvl===2).length,o80:rs.filter(r=>r.lvl===3).length,kyu:rs.reduce((x,r)=>x+r.kyushutsu,0)};
+    return {org,n:rs.length,a,w1:rs.filter(r=>boxOf(r)===1).length,o45:rs.filter(r=>boxOf(r)===2).length,o80:rs.filter(r=>boxOf(r)===3).length,kyu:rs.reduce((x,r)=>x+r.kyushutsu,0)};
   }).sort((x,y)=>y.a.mAvg-x.a.mAvg);
 }
 function renderOrg(){
   const rows=orgAgg(); const mx=Math.max(...rows.map(o=>o.a.mAvg),1);
   const col=(v,c)=>v?`<span class="${c}">${v}</span>`:'0';
   let s=`<table><thead><tr><th rowspan="2">組織</th><th class="r" rowspan="2">人数</th><th colspan="2" class="sepL" style="text-align:center">単月（${mshort(curMonth)}）</th><th colspan="2" class="sepL" style="text-align:center">年間累計</th><th colspan="3" class="sepL" style="text-align:center">人数（${mshort(curMonth)}）</th><th class="r sepL" rowspan="2" title="対象月に休日出勤した日数を、部署全員分合計した日数">休日出勤<br>延べ日数</th></tr>
-  <tr><th class="sepL" style="width:200px;top:31px">1人あたり平均</th><th class="r" style="top:31px">部署合計</th><th class="r sepL" style="top:31px">1人あたり平均</th><th class="r" style="top:31px">部署合計</th><th class="r sepL" style="top:31px">注意<br>(${conf.warn}h超)</th><th class="r" style="top:31px">超過<br>(${conf.month}h超)</th><th class="r" style="top:31px">超過<br>(${conf.avg}h超)</th></tr></thead><tbody>`;
+  <tr><th class="sepL" style="width:200px;top:31px">1人あたり平均</th><th class="r" style="top:31px">部署合計</th><th class="r sepL" style="top:31px">1人あたり平均</th><th class="r" style="top:31px">部署合計</th><th class="r sepL" style="top:31px">注意<br>(${conf.warn}〜${conf.month}h)</th><th class="r" style="top:31px">超過<br>(${conf.month}〜${conf.avg}h)</th><th class="r" style="top:31px">超過<br>(${conf.avg}h超)</th></tr></thead><tbody>`;
   s+=rows.map(o=>`<tr><td>${esc(o.org)}</td><td class="r num">${o.n}</td><td class="sepL"><div style="display:flex;align-items:center;gap:8px"><svg width="110" height="12"><rect x="0" y="1" width="${Math.max(o.a.mAvg/mx*110,1)}" height="10" rx="2" fill="var(--s1)"/></svg><span class="num">${hm(o.a.mAvg)}</span></div></td><td class="r num">${hm(o.a.mSum)}</td><td class="r num sepL">${hm(o.a.yAvg)}</td><td class="r num">${hm(o.a.ySum)}</td><td class="r num sepL">${col(o.w1,'warnTxt')}</td><td class="r num">${col(o.o45,'redTxt')}</td><td class="r num">${col(o.o80,'overTxt')}</td><td class="r num sepL">${o.kyu}</td></tr>`).join('');
   $('#orgTable').innerHTML=s+'</tbody></table>';
 }
