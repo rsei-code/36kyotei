@@ -256,6 +256,8 @@ a.appLink .arw{font-size:15px;margin-left:1px}
 .mailPrev{max-height:55vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:10px 0 14px}
 .mailPrev table td{vertical-align:top}
 .mailPrev details summary{cursor:pointer;color:var(--accent);font-size:12px}
+.mailPrev .mailHtml{background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
+.mailPrev .mailHtml div{font-size:12px!important;color:var(--ink)!important}
 .mailPrev pre{white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.6;background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:400;display:none;align-items:center;justify-content:center;color:#fff;font-size:15px}
 #busy>span{background:rgba(0,0,0,.7);padding:12px 20px;border-radius:8px;display:flex;align-items:center}
@@ -614,7 +616,7 @@ async function askReportMail(month,errs){
     showModal(`<h2>メール配信</h2>${errHtml}<p class="small">管理者マスタの「メール配信」にチェックが入っている人がいないため、メールは送りません。</p><button id="mmClose">閉じる</button>`);
     $('#mmClose').onclick=close;return;
   }
-  const rows=pv.mails.map(m=>`<tr><td>${esc(m.name)}<div class="small">${esc(m.to)}</div></td><td>${m.role==='人事'?'全社':'担当部署'}</td><td>${esc(m.subject)}<details><summary>文面を見る</summary><pre>${esc(m.body)}</pre></details></td></tr>`).join('');
+  const rows=pv.mails.map(m=>`<tr><td>${esc(m.name)}<div class="small">${esc(m.to)}</div></td><td>${m.role==='人事'?'全社':'担当部署'}</td><td>${esc(m.subject)}<details><summary>文面を見る</summary>${m.html?`<div class="mailHtml">${m.html}</div>`:`<pre>${esc(m.body)}</pre>`}</details></td></tr>`).join('');
   showModal(`<h2>${mlabel(month)}の状況をメールで送りますか？</h2>${errHtml}
     <p class="small" style="margin:6px 0 0">「メール配信」にチェックがある ${pv.mails.length}名に送ります。人事には全社、現場管理者には担当部署の状況が届きます。</p>
     <div class="mailPrev"><table><thead><tr><th>宛先</th><th>内容</th><th>件名</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -1243,4 +1245,3 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
-
