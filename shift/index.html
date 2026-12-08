@@ -280,7 +280,7 @@ details>summary{cursor:pointer}
       
       <label class="chkl small admin-only noprint" title="時間が決まっている人（初期シフトが固定用の人）は、ふだんはシフト表に出しません。年休などを入れるときに表示します"><input type="checkbox" id="showFx"> 固定の人も表示</label>
       <span class="spacer"></span>
-      <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。とうふ工房は1週間ごとに1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員・1か月分。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みCSV</button></div>
+      <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。とうふ工房は1週間ごとに1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員（派遣社員＝8000番以降は除く）・1か月分。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みCSV</button></div>
       </div>
       <div class="pal" id="pal" role="toolbar" aria-label="入力するシフト"></div>
     </div>
@@ -728,7 +728,7 @@ function render(){
     if(org==='*'&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="3" class="sumfill"></td></tr>`}
     const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(s.w!==b0.w||s.h!==b0.h)?'dev':'';
     const tf=isTofu(m.org);
-    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" ${tf?'rowspan="2"':''} title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
+    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" ${tf?'rowspan="2"':''} title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
     for(let d=1;d<=N;d++)h+=cellHTML(m,d,H);
     const b=baseOf(m.no,mk),dw=s.w!==b.w,dh=s.h!==b.h;
     h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td>${isTofu(m.org)?'<td class="sum s3"></td>':`<td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(Math.round((s.ot+s.hw)*100)/100)||''}</td>`}</tr>`;
@@ -983,7 +983,9 @@ function buildCsv(){
   return [HDR,...list.flatMap(m=>rowsFor(m,1,nd()))].map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')+'\r\n';
 }
 // CSVに入る人（固定の人も含む）
-function csvMembers(){return org==='*'?orgs().flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true)}
+// 従業員番号8000番以降＝派遣社員。勤怠取り込みをしないので、CSVとCSVのエラーチェックには入れない（シフト表・配布用PDFには出る）
+const isHaken=no=>+no>=8000;
+function csvMembers(){return (org==='*'?orgs().flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true)).filter(m=>!isHaken(m.no))}
 // エラーがあるときは勤怠取り込みCSVを出さず、内容を一覧で知らせる
 function csvBlocked(){
   // 7日連続・勤務間隔11時間未満は、いまは止めない（画面の表示だけ）
