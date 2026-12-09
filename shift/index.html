@@ -120,6 +120,9 @@ main{max-width:none;margin:0 auto;padding:8px 12px 40px}
 .hist .ico{border:0;border-radius:0;padding:0;width:38px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .hist .ico+.ico{border-left:1px solid var(--border)}
 .hist .ico:disabled{color:var(--muted);opacity:.5}
+#btnReset{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:0 12px;height:38px;white-space:nowrap;color:var(--critical);border-color:var(--critical)}
+#btnReset:hover{background:var(--critical-bg)}body[data-mode=admin] #btnReset{display:none}
+button.danger{background:var(--critical);border-color:var(--critical);color:#fff}
 #btnCopyPrev{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:0 16px;height:40px;margin-right:6px;white-space:nowrap}
 .editbar .monthNav{height:40px}.editbar .monthNav select{font-size:16px}.editbar .monthNav button{width:34px}
 .pal .sep{width:1px;height:28px;background:var(--border);margin:0 4px}
@@ -282,6 +285,7 @@ details>summary{cursor:pointer}
     <div class="editbar">
       <div class="ebrow">
       <div class="hist"><button id="btnUndo" class="ico" title="1つ前の操作を取り消す（Ctrl+Z）" aria-label="1つ前の操作を取り消す" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="btnRedo" class="ico" title="取り消した操作をやり直す（Ctrl+Y）" aria-label="取り消した操作をやり直す" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m15 14 5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <button id="btnReset" class="noprint" title="表示中の人の、この月のシフトをすべて初期値に戻します（確認があります）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>初期値に戻す</button>
       <div class="ctl monthNav">
         <button id="mPrev" aria-label="前の月" title="前の月">‹</button>
         <select id="monthSel" aria-label="対象月"></select>
@@ -550,11 +554,19 @@ const nd=()=>ndOf(mk);
 const dow=d=>new Date(+mk.slice(0,4),+mk.slice(5)-1,d).getDay();
 const holSet=k=>new Set(S.hol.filter(h=>h[0].startsWith((k||mk)+'-')).map(h=>+h[0].slice(8)));
 const orgs=()=>[...new Set(S.members.map(m=>m.org))].sort((a,b)=>a.startsWith('（')-b.startsWith('（')||a.localeCompare(b,'ja'));
-const orgLabel=()=>org==='*'?'全部署':shortOrg(org);
+const orgLabel=()=>org==='*'?'全部署':isGrp(org)?(grpDef(org)||{}).label||org:shortOrg(org);
 const shortOrg=o=>o.split(/[\s　]+/).slice(-1)[0];
+// 複数の部署を1つの画面でまとめて編集する組み合わせ（部署の選択肢に出る）。org には '@CNC' のような値が入る
+const ORG_GROUPS=[{id:'@CNC',label:'ＣＮＣ1・2チーム',re:/ＣＮＣ[12]チーム/}];
+const isGrp=o=>String(o||'').startsWith('@');
+const grpDef=o=>ORG_GROUPS.find(x=>x.id===o);
+const grpOrgs=o=>{const G=grpDef(o);return G?orgs().filter(x=>G.re.test(x)):[]};
+const inOrg=(o,mo)=>o==='*'||o===mo||(isGrp(o)&&grpOrgs(o).includes(mo));   // 表示中の部署（o）に、部署 mo の人が入るか
+const multi=()=>org==='*'||isGrp(org);                                        // 全部署・まとめた部署を表示中
+const orgList=o=>o==='*'?orgs():isGrp(o)?grpOrgs(o):[o];
 // 宮田とうふ工房だけ、残業・休出の入力のかわりに「その日の業務メモ」を使う
 const isTofu=o=>String(o||'').includes('宮田とうふ工房');
-const tofuView=()=>org!=='*'&&isTofu(org);
+const tofuView=()=>!multi()&&isTofu(org);
 // 部署全体の「その日の製造・出荷」メモ。S.dayMemo['部署|2026-12'] = {日: 'メモ'}。サーバーの「シフト_日メモ」シートに保存
 const dayMemo=(o,k)=>(S.dayMemo||{})[o+'|'+k]||{};
 function setDayMemo(o,k,d,t){S.dayMemo=S.dayMemo||{};const key=o+'|'+k,B=S.dayMemo[key]=S.dayMemo[key]||{};
@@ -564,7 +576,7 @@ const natOf=no=>+no>=5000?'fr':'jp';
 let nat='all';
 function members(all,anyNat){
   const oi={};orgs().forEach((o,i)=>oi[o]=i);
-  return S.members.filter(m=>(org==='*'||m.org===org)&&(anyNat||nat==='all'||natOf(m.no)===nat)).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
+  return S.members.filter(m=>inOrg(org,m.org)&&(anyNat||nat==='all'||natOf(m.no)===nat)).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
     .filter(m=>all||!m.hidden).sort((a,b)=>(oi[a.org]-oi[b.org])||(a.order||9999)-(b.order||9999)||(+a.no)-(+b.no));
 }
 const month=k=>S.months[k]||(S.months[k]={});
@@ -638,7 +650,7 @@ const bandHue=s=>[28,130,200,52,270][bandOf(s)];
 let shadeCache={};
 function shadeMap(o){
   if(shadeCache[o])return shadeCache[o];
-  const ids=new Set(o==='*'?orgs().flatMap(x=>deptKindsFor(x)):deptKindsFor(o));
+  const ids=new Set(o==='*'||isGrp(o)?orgList(o).flatMap(x=>deptKindsFor(x)):deptKindsFor(o));
   const ks=S.kinds.filter(k=>ids.has(k.id)&&tm(k.s)!=null&&tm(k.e)!=null);
   const bands={};ks.forEach(k=>{const b=bandOf(tm(k.s)),key=tm(k.s)+'-'+tm(k.e);(bands[b]=bands[b]||new Map()).set(key,[tm(k.s),tm(k.e)])});
   const lo={};
@@ -655,8 +667,8 @@ const kColor=(K,o)=>`hsl(${hueOf(K)} 70% ${88+loOf(K,o)}%)`;
 const byTime=(a,b)=>(tm(a.s)-tm(b.s))||(tm(a.e)-tm(b.e))||String(a.code).localeCompare(String(b.code),'ja');
 const sortIds=ids=>ids.map(kindById).filter(k=>k&&!k.hidden).sort(byTime).map(k=>k.id);
 function deptKinds(){
-  if(org!=='*')return sortIds(deptKindsFor(org));
-  const set=new Set();orgs().forEach(o=>deptKindsFor(o).forEach(id=>set.add(id)));return S.kinds.map(k=>k.id).filter(id=>set.has(id));
+  if(!multi())return sortIds(deptKindsFor(org));
+  const set=new Set();orgList(org).forEach(o=>deptKindsFor(o).forEach(id=>set.add(id)));return S.kinds.map(k=>k.id).filter(id=>set.has(id));
 }
 // 必ず入れるシフト：とうふ工房以外は外国人用の8:00-17:00（休憩70分）、どの部署もメンバーの平日の初期シフト
 function mustKinds(org){
@@ -679,7 +691,7 @@ let oset=new Set(),oanc=null,odrag=false;   // 残業・休出の欄の複数選
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   // 「ボタン非表示」のシフトでも、k.btnOrgs に入っている部署では入力ボタンに出す
-  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(!k.nobtn||(k.btnOrgs||[]).includes(org))&&(nat==='all'||k.both||kindNat(k)===nat));
+  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(!k.nobtn||(k.btnOrgs||[]).some(o=>inOrg(org,o)))&&(nat==='all'||k.both||kindNat(k)===nat));
   const gOf=k=>k.both?'both':kindNat(k);
   const ord=[...ks.filter(k=>gOf(k)==='jp'),...ks.filter(k=>gOf(k)==='fr'),...ks.filter(k=>gOf(k)==='both')];
   return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:brLabel(k),tip:natTag(k)+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:gOf(k),key:i<9?String(i+1):i===9?'0':''})),
@@ -702,7 +714,7 @@ function cellInner(v,no){
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
   const K=kindById(k);
   if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),mis=no!=null&&!kindOk(K,no),hk=v[6]||'';
-    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,org==='*'&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法休出':'所休出'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:'')+natTag(K)+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
+    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,multi()&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法休出':'所休出'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:'')+natTag(K)+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
   return null;
 }
 function cellHTML(m,d,H){
@@ -730,7 +742,7 @@ function render(){
   shadeCache={};
   computeIssues();buildEvMap();renderPal();
   const N=nd(),H=holSet(),ms=members(false),showOt=true;
-  $('#subInfo').textContent=`${mlabel(mk)}　${org==='*'?'全部署':org}　${ms.length}名　${mode==='admin'?'（人事・労務管理者）':'（現場管理者）'}`;
+  $('#subInfo').textContent=`${mlabel(mk)}　${multi()?orgLabel():org}　${ms.length}名　${mode==='admin'?'（人事・労務管理者）':'（現場管理者）'}`;
   const NB=[['all','全員',''],['jp','日本人','従業員番号5000番未満'],['fr','外国人','従業員番号5000番以降']];
   let h=`<thead><tr><th class="nm"><div class="nmh"><span>氏名</span><span class="seg xs" id="natSeg" role="group" aria-label="表示する人">${NB.map(([v,l,ti])=>`<button type="button" data-nat="${v}" class="${nat===v?'on':''}" ${ti?`title="${ti}"`:''}>${l}</button>`).join('')}</span></div></th>`;
   for(let d=1;d<=N;d++){const w=dow(d);h+=`<th class="${w===6?'sat':w===0?'sun':''} ${H.has(d)?'hd':''}"><b>${d}</b>${WD[w]}</th>`}
@@ -743,7 +755,7 @@ function render(){
   if(!ms.length)h+=`<tr><td colspan="${N+4}" class="empty" style="max-width:none">この部署のメンバーがいません</td></tr>`;
   let lastOrg=null;
   for(const m of ms){
-    if(org==='*'&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="3" class="sumfill"></td></tr>`}
+    if(multi()&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="3" class="sumfill"></td></tr>`}
     const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(s.w!==b0.w||s.h!==b0.h)?'dev':'';
     const tf=isTofu(m.org);
     h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" ${tf?'rowspan="2"':''} title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
@@ -1013,6 +1025,23 @@ g.addEventListener('change',e=>{
   if(f==='hk'){const K=kindById(cur[0]);if(K&&val!==''&&+val===hkAuto(K))val='';begin();put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);end();return}
   begin();if(f==='hw')put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);else put(t.dataset.no,+t.dataset.d,undefined,val);end();
 });
+/* 初期値に戻す（現場の画面）：表示中の人の、表示中の月を、平日＝初期シフト・土日と会社休日＝休日に戻す。
+   入れたシフト・残業・休出・年休は消える（とうふ工房の業務メモは残す）。押すと確認を出す。取り消し（↶）で元に戻せる */
+$('#btnReset').onclick=()=>{
+  if(gridRO())return;
+  const ms=members(false);if(!ms.length){toast('この部署のメンバーがいません');return}
+  showModal(`<h2 style="color:var(--critical)">シフトを初期値に戻しますか？</h2>
+    <p>${mlabel(mk)}・${esc(orgLabel())}${nat!=='all'?`（${nat==='fr'?'外国人':'日本人'}だけ表示中）`:''}の <b>${ms.length}名</b> のシフトを、すべて初期値に戻します。</p>
+    <ul class="small" style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>平日は初期シフト、土日・会社休日は休日になります</li><li>入れたシフト・残業・休出・年休は消えます${ms.some(m=>isTofu(m.org))?'（業務メモは残ります）':''}</li><li>間違えたときは、すぐに「↶（取り消し）」で元に戻せます</li></ul>
+    <p style="font-weight:700">本当に戻してもいいですか？</p>
+    <div style="display:flex;gap:8px"><button class="danger" id="rsGo">はい、初期値に戻す</button><button id="rsNo" class="primary">やめる</button></div>`);
+  $('#rsNo').onclick=closeModal;setTimeout(()=>$('#rsNo').focus(),30);
+  $('#rsGo').onclick=()=>{closeModal();const H=holSet(),N=nd(),M=month(mk);let n=0;begin();
+    for(const m of ms){M[m.no]=M[m.no]||{};
+      for(let d=1;d<=N;d++){const old=cell(m.no,d).slice(),nv=pack([initKind(m.no,mk,d,H),'','','a','',old[5]||'','']);
+        if(JSON.stringify(old)!==JSON.stringify(nv)){group.push([m.no,d,old]);M[m.no][d]=nv;n++}}}
+    end();toast(n?`${ms.length}名・${n}マスを初期値に戻しました（元に戻すときは ↶）`:'すでに初期値のままでした')};
+};
 let redo=[];
 // 取り消し・やり直し：入っている値を記録してから入れ替える
 function swapHist(from,to){if(gridRO()){roToast();return}const h=from.pop();if(!h)return;if(h.mk!==mk){mk=h.mk;S.ui.mk=mk;fillMonths()}const M=month(mk);const back=[];h.g.slice().reverse().forEach(([no,d,v])=>{back.push([no,d,cell(no,d).slice()]);M[no]=M[no]||{};if(isEmpty(v))delete M[no][d];else M[no][d]=v});to.push({mk,g:back});save();render()}
@@ -1099,7 +1128,7 @@ function buildCsv(list){
 // CSVに入る人（固定の人も含む）
 // 従業員番号8000番以降＝派遣社員。勤怠取り込みをしないので、CSVとCSVのエラーチェックには入れない（シフト表・配布用PDFには出る）
 const isHaken=no=>+no>=8000;
-function csvMembers(){return (org==='*'?orgs().flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true)).filter(m=>!isHaken(m.no))}
+function csvMembers(){return (multi()?orgList(org).flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true)).filter(m=>!isHaken(m.no))}
 // エラーがあるときは勤怠取り込みCSVを出さず、内容を一覧で知らせる
 function csvBlocked(sel){
   // 7日連続・勤務間隔11時間未満は、いまは止めない（画面の表示だけ）
@@ -1111,7 +1140,7 @@ function csvBlocked(sel){
     <p class="small">${mlabel(mk)}・${esc(orgLabel())}${sel?'（選んだ人）':''}に、直していないエラーが <b>${by.size}名・${list.length}件</b> あります。シフトを直してから、もう一度「勤怠取り込みCSV」を押してください。</p>
     <div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:8px 0">
     <table class="f"><thead><tr><th style="width:150px">氏名</th><th>エラーの内容</th></tr></thead><tbody>${[...by].map(([no,L])=>{const m=mOf(no);
-      return `<tr><td style="vertical-align:top"><b>${esc(m.name||no)}</b><div class="small">${esc(no)}${org==='*'?'・'+esc(shortOrg(m.org||'')):''}${isFixed(no)?'・固定の人':''}</div></td><td>${L.map(x=>`<div style="padding:2px 0">${shown.has(no)&&x.d?`<button type="button" class="lnkbtn csvJump" data-no="${esc(no)}" data-d="${x.d}">${x.d}日</button> `:''}${esc(x.t)}</div>`).join('')}</td></tr>`}).join('')}</tbody></table></div>
+      return `<tr><td style="vertical-align:top"><b>${esc(m.name||no)}</b><div class="small">${esc(no)}${multi()?'・'+esc(shortOrg(m.org||'')):''}${isFixed(no)?'・固定の人':''}</div></td><td>${L.map(x=>`<div style="padding:2px 0">${shown.has(no)&&x.d?`<button type="button" class="lnkbtn csvJump" data-no="${esc(no)}" data-d="${x.d}">${x.d}日</button> `:''}${esc(x.t)}</div>`).join('')}</td></tr>`}).join('')}</tbody></table></div>
     <div style="display:flex;gap:8px"><button class="primary" id="csvClose">閉じる</button></div>`);
   $('#csvClose').onclick=closeModal;
   document.querySelectorAll('.csvJump').forEach(b=>b.onclick=()=>{closeModal();const no=b.dataset.no,d=+b.dataset.d;select(no,d);cellEl(no,d)?.scrollIntoView({block:'center',inline:'center'})});
@@ -1153,9 +1182,9 @@ function exportCsv(sel,part){
 function renderSide(){
   renderEvents();
   $('#memOrg').textContent=orgLabel();
-  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${org==='*'?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">平日（月〜金）</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
+  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${multi()?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">平日（月〜金）</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
   const use=new Set(deptKinds());
-  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${org==='*'?'disabled title="部署を選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><input type="checkbox" class="nb" ${k.nobtn?'checked':''} title="入力ボタンに出さない（初期シフトとしてだけ使う。その人はシフト表に出る）" aria-label="${esc(k.code)}を入力ボタンに出さない"></td><td><span class="chip ${kindNat(k)}" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td><td><button type="button" class="kdel" style="padding:2px 8px;font-size:12px" title="このシフトを削除（入力済みの日はそのまま残ります）">削除</button></td></tr>`).join('');
+  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${multi()?'disabled title="部署を1つ選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><input type="checkbox" class="nb" ${k.nobtn?'checked':''} title="入力ボタンに出さない（初期シフトとしてだけ使う。その人はシフト表に出る）" aria-label="${esc(k.code)}を入力ボタンに出さない"></td><td><span class="chip ${kindNat(k)}" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td><td><button type="button" class="kdel" style="padding:2px 8px;font-size:12px" title="このシフトを削除（入力済みの日はそのまま残ります）">削除</button></td></tr>`).join('');
   $('#holTxt').value=S.hol.map(h=>h[0]+(h[1]?' '+h[1]:'')).join('\n');
 }
 $('#memBody').addEventListener('change',e=>{const tr=e.target.closest('tr[data-no]');if(!tr)return;
@@ -1178,7 +1207,7 @@ $('#btnAddKind').onclick=()=>{
       <label class="small"><input type="checkbox" id="nkFx"> 固定用（入力ボタンに出さず、メンバーの「平日の初期シフト」でだけ使う。その人はシフト表に出なくなる）</label>
       <label class="small"><input type="checkbox" id="nkNb"> ボタン非表示（入力ボタンに出さず、「平日の初期シフト」でだけ使う。その人はシフト表にふつうに出る）</label>
       <div class="small" style="margin-top:6px">使う部署（入力ボタンに出す部署）</div>
-      <div style="max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px 10px">${os.map(o=>`<label class="small" style="padding:2px 0"><input type="checkbox" class="nkO" value="${esc(o)}" ${o===org?'checked':''}> ${esc(o.replace(/[\s\u3000]+/g,' '))}</label>`).join('')}</div>
+      <div style="max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px 10px">${os.map(o=>`<label class="small" style="padding:2px 0"><input type="checkbox" class="nkO" value="${esc(o)}" ${o===org||(isGrp(org)&&grpOrgs(org).includes(o))?'checked':''}> ${esc(o.replace(/[\s\u3000]+/g,' '))}</label>`).join('')}</div>
     </div>
     <div class="small" id="nkErr" style="color:var(--critical);min-height:18px;margin-top:6px"></div>
     <div style="display:flex;gap:8px"><button class="primary" id="nkGo">作成する</button><button id="nkCancel">キャンセル</button></div>`);
@@ -1210,7 +1239,7 @@ $('#btnSaveKinds').onclick=()=>{
     if(tr.querySelector('.nb').checked)k.nobtn=true;else delete k.nobtn;});
   if(brush!=='SEL'&&kindById(brush)&&(kindById(brush).fixed||kindById(brush).nobtn))brush='SEL';
   if(errs.length){toast(errs[0]);return}
-  if(org!=='*')S.deptKinds[org]=rows.filter(tr=>tr.querySelector('.u').checked).map(tr=>S.kinds[+tr.dataset.i].id);
+  if(!multi())S.deptKinds[org]=rows.filter(tr=>tr.querySelector('.u').checked).map(tr=>S.kinds[+tr.dataset.i].id);
   normKinds();
   save();render();renderSide();toast('シフトの種類を保存しました');
 };
@@ -1265,7 +1294,7 @@ const EV_PRESET=['技能検定/Skill Test','技能検定研修/Training for Skil
 S.events=S.events||[];
 const evDays=(e,k)=>{const out=[];const [y,mo]=k.split('-').map(Number),N=ndOf(k);for(let d=1;d<=N;d++){const ds=ymd(y,mo)+'-'+String(d).padStart(2,'0');if(ds>=e.from&&ds<=(e.to||e.from))out.push(d)}return out};
 const evDateLabel=e=>{const f=x=>(+x.slice(5,7))+'/'+(+x.slice(8));return e.to&&e.to!==e.from?f(e.from)+'-'+f(e.to):f(e.from)};
-function eventsFor(o,k){const nos=new Set(S.members.filter(m=>o==='*'||m.org===o).map(m=>m.no));return S.events.filter(e=>nos.has(e.no)&&evDays(e,k).length).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0)}
+function eventsFor(o,k){const nos=new Set(S.members.filter(m=>inOrg(o,m.org)).map(m=>m.no));return S.events.filter(e=>nos.has(e.no)&&evDays(e,k).length).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0)}
 let evMap={};
 function buildEvMap(){evMap={};for(const e of S.events){for(const d of evDays(e,mk)){((evMap[e.no]=evMap[e.no]||{})[d]=evMap[e.no][d]||[]).push(e.ev+(e.time?' '+e.time:''))}}}
 function renderEvents(){
@@ -1434,7 +1463,7 @@ async function makePdf(list){
 }
 $('#btnPdf').onclick=()=>{
   if(gridRO())return;
-  const list=org==='*'?orgs():[org];
+  const list=orgList(org);
   const grp=o=>{const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no));org=keep;const off=pdfOff(o);
     return `${list.length>1?`<div class="small" style="font-weight:700;margin-top:8px">${esc(shortOrg(o))}</div>`:''}${ms.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="pdfM" data-o="${esc(o)}" value="${esc(m.no)}" ${off.has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`};
   showModal(`<h2>配布用PDF</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけを載せます。この選択は部署ごとに覚えて、次の月にも使います。</p>
@@ -1453,7 +1482,12 @@ $('#btnPdf').onclick=()=>{
 };
 
 /* ===== 起動 ===== */
-function fillOrgs(){const os=orgs();if(!(os.includes(org)||(org==='*'&&mode==='admin')))org=os[0];$('#orgSel').innerHTML=(mode==='admin'?`<option value="*" ${org==='*'?'selected':''}>全部署（${S.members.length}名）</option>`:'')+os.map(o=>`<option value="${esc(o)}" ${o===org?'selected':''}>${esc(o.replace(/　/g,' '))}（${S.members.filter(m=>m.org===o).length}名）</option>`).join('')}
+function fillOrgs(){const os=orgs(),grps=ORG_GROUPS.filter(G=>grpOrgs(G.id).length>1);
+  if(!(os.includes(org)||(org==='*'&&mode==='admin')||grps.some(G=>G.id===org)))org=os[0];
+  const opt=(v,l,n)=>`<option value="${esc(v)}" ${v===org?'selected':''}>${esc(l)}（${n}名）</option>`;
+  // まとめた部署は、その最初の部署のすぐ上に出す
+  $('#orgSel').innerHTML=(mode==='admin'?opt('*','全部署',S.members.length):'')+os.map(o=>{const G=grps.find(G=>grpOrgs(G.id)[0]===o);
+    return (G?opt(G.id,'▼ '+G.label+'（まとめて編集）',S.members.filter(m=>inOrg(G.id,m.org)).length):'')+opt(o,o.replace(/　/g,' '),S.members.filter(m=>m.org===o).length)}).join('')}
 function fillMonths(){$('#mPrev').disabled=mk<=MIN_MK;const n=new Date(),base=ymd(n.getFullYear(),n.getMonth()+1),set=new Set(Object.keys(S.months).filter(k=>Object.keys(S.months[k]).length));for(let i=-3;i<=6;i++)set.add(addMonth(base,i));set.add(mk);$('#monthSel').innerHTML=[...set].filter(k=>k>=MIN_MK).sort().reverse().map(k=>`<option value="${k}" ${k===mk?'selected':''}>${mlabel(k)}</option>`).join('')}
 async function go(k){if(k<MIN_MK)k=MIN_MK;$('#monthSel').disabled=true;const ok=await Net.ensure([addMonth(k,-1),k,addMonth(k,1)]);$('#monthSel').disabled=false;if(!ok){fillMonths();toast('シフトを読み込めませんでした。もう一度お試しください');return}mk=k;S.ui.mk=mk;autofill(mk);save();sel=null;fillMonths();render();renderEvents()}
 $('#monthSel').onchange=e=>go(e.target.value);
