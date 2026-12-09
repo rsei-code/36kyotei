@@ -987,13 +987,15 @@ $('#w6bar').addEventListener('click',e=>{const b=e.target.closest('button[data-n
 
 /* ===== CSV出力 ===== */
 function offKind(d,k){return S.opt.sun&&new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay()===0?'法定休日':'所定休日'}
+// 時刻は「24:00」の形にそろえる（シートに「24:00:00」と入っているものも秒を付けない）
+const csvT=x=>{const n=tm(x);return n==null?String(x||''):ft(n)};
 function rowsFor(m,from,to){
   const out=[],[Y,M]=mk.split('-').map(Number);
   for(let d=from;d<=to;d++){
     const r=new Array(HDR.length).fill(''),v=cell(m.no,d),K=kindById(v[0]);
     r[0]=m.no;r[1]=m.name;r[2]=`${Y}/${M}/${d}`;
-    if(K&&v[6]&&!v[2]){r[5]=v[6]==='法'?'法定休日':'所定休日';r[7]=K.s;r[8]=K.e;r[11]=K.b}   // 休日出勤：休日のまま予定時刻を入れる
-    else if(K){r[5]='労働日';r[7]=K.s;r[8]=K.e;r[11]=K.b;if(v[2])r[18]=v[2];
+    if(K&&v[6]&&!v[2]){r[5]=v[6]==='法'?'法定休日':'所定休日';r[7]=csvT(K.s);r[8]=csvT(K.e);r[11]=K.b}   // 休日出勤：休日のまま予定時刻を入れる
+    else if(K){r[5]='労働日';r[7]=csvT(K.s);r[8]=csvT(K.e);r[11]=K.b;if(v[2])r[18]=v[2];
       else if(S.opt.ot&&+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
     else r[5]=v[0]==='法'?'法定休日':v[0]==='所'?'所定休日':offFor(m.no,mk,d)==='法'?'法定休日':'所定休日';
     out.push(r);
