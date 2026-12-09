@@ -994,9 +994,10 @@ function rowsFor(m,from,to){
   for(let d=from;d<=to;d++){
     const r=new Array(HDR.length).fill(''),v=cell(m.no,d),K=kindById(v[0]);
     r[0]=m.no;r[1]=m.name;r[2]=`${Y}/${M}/${d}`;
-    if(K&&v[6]&&!v[2]){r[5]=v[6]==='法'?'法定休日':'所定休日';r[7]=csvT(K.s);r[8]=csvT(K.e);r[11]=K.b}   // 休日出勤：休日のまま予定時刻を入れる
+    if(K&&v[6]&&!v[2]){r[5]=v[6]==='法'?'法定休日':'所定休日';r[7]=csvT(K.s);r[8]=csvT(K.e);r[11]=K.b;r[17]='休出'}   // 休日出勤：休日のまま予定時刻を入れ、勤務処理を「休出」にする
     else if(K){r[5]='労働日';r[7]=csvT(K.s);r[8]=csvT(K.e);r[11]=K.b;if(v[2])r[18]=v[2];
-      else if(S.opt.ot&&+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
+      // 外国人（5000番以降）は、残業時間があれば「定時の終了＋残業時間」を後残業終了予定時刻に入れる（例：17:00＋2時間＝19:00）
+      else if((natOf(m.no)==='fr'||S.opt.ot)&&+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
     else r[5]=v[0]==='法'?'法定休日':v[0]==='所'?'所定休日':offFor(m.no,mk,d)==='法'?'法定休日':'所定休日';
     out.push(r);
   }
