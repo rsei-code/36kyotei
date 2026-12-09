@@ -1146,12 +1146,14 @@ function csvBlocked(sel){
   document.querySelectorAll('.csvJump').forEach(b=>b.onclick=()=>{closeModal();const no=b.dataset.no,d=+b.dataset.d;select(no,d);cellEl(no,d)?.scrollIntoView({block:'center',inline:'center'})});
   return true;
 }
+// 勤怠取り込みCSVに入れない人（部署ごとに覚えて、次の月も同じにする）
+const csvOff=o=>new Set((S.pdfOff||{})['csv:'+o]||[]);
 // 勤怠取り込みCSV：出力する人を選んでから出す（最初は全員にチェック。エラーのチェックも選んだ人だけ）
 $('#btnCsv').onclick=()=>{
   if(gridRO())return;
   const all=csvMembers(),byOrg=new Map();all.forEach(m=>{if(!byOrg.has(m.org))byOrg.set(m.org,[]);byOrg.get(m.org).push(m)});
-  const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}" checked> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" checked> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
-  showModal(`<h2>勤怠取り込みCSV</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをCSVに入れます（派遣社員は入りません）。</p>
+  const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}"> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" ${csvOff(m.org).has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
+  showModal(`<h2>勤怠取り込みCSV</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをCSVに入れます（派遣社員は入りません）。この選択は部署ごとに覚えて、次の月にも使います。</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="cq" data-q="all">全員</button><button type="button" class="cq" data-q="none">全員はずす</button><button type="button" class="cq" data-q="jp">日本人だけ</button><button type="button" class="cq" data-q="fr">外国人だけ</button><span class="small" id="csvCnt" style="align-self:center;margin-left:auto"></span></div>
     <div style="max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${[...byOrg].map(grp).join('')||'<div class="empty">CSVに入る人がいません</div>'}</div>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="csvGo">CSVを出力</button><button id="csvCancel">キャンセル</button></div>`);
@@ -1164,6 +1166,8 @@ $('#btnCsv').onclick=()=>{
   $('#csvGo').onclick=()=>{
     const pick=new Set(boxes().filter(c=>c.checked).map(c=>c.value)),sel=all.filter(m=>pick.has(m.no));
     if(!sel.length){toast('1人以上選んでください');return}
+    // 外した人を部署ごとに覚える（配布用PDFの選択と同じ「pdfOff」に「csv:部署名」で入れる。新しく入った人は最初はチェックあり）
+    S.pdfOff=S.pdfOff||{};for(const o of byOrg.keys())S.pdfOff['csv:'+o]=boxes().filter(c=>c.dataset.o===o&&!c.checked).map(c=>c.value);save();
     closeModal();exportCsv(sel,sel.length<all.length);
   };
 };
