@@ -228,6 +228,9 @@ table.f{border-collapse:collapse;width:100%}
 .evform input[type=text]{width:220px}.evform select{max-width:220px}
 .g td.c.hwk{position:relative}.hwb{position:absolute;right:0;bottom:0;font:800 8px/1 system-ui;font-style:normal;color:#fff;background:#e8590c;padding:1px 2px;border-radius:3px 0 0 0;letter-spacing:0}.hwb.leg{background:#c92a2a}
 .g td .hwh{font-size:11px;font-weight:700;color:var(--critical)}
+#omenu{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column;min-width:180px}
+#omenu button{border:0;background:none;text-align:left;padding:7px 10px;font-size:13px;display:flex;justify-content:space-between;gap:12px;border-radius:5px}#omenu button:hover{background:var(--surface-2)}#omenu kbd{font:11px system-ui;color:var(--muted)}
+.g input.oti.osel{background:rgba(42,120,214,.2);box-shadow:inset 0 0 0 1px var(--accent)}
 .g input.oti.hkx{font-weight:800;border-bottom-style:dotted}.g input.oti.hkx.man{background:var(--warning-bg);border-bottom:1px solid var(--critical)}
 .pal .cur.hw{background:#c92a2a}
 .g td.c.ev{position:relative}.g td.c.ev::before{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#1c7ed6;box-shadow:0 0 0 1.5px #fff}
@@ -672,6 +675,7 @@ function deptKindsFor(org){
 
 /* ===== 表 ===== */
 let brush='SEL',sel=null,painting=false,hist=[],group=null,issues={},week6={};
+let oset=new Set(),oanc=null,odrag=false;   // 残業・休出の欄の複数選択（oset＝選んだマス「番号|日」、oanc＝起点）
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   // 「ボタン非表示」のシフトでも、k.btnOrgs に入っている部署では入力ボタンに出す
@@ -771,7 +775,7 @@ function render(){
   $('#g').innerHTML=h+'</tfoot>';
   if(sel){const c=cellEl(sel.no,sel.d);if(c)c.classList.add('sel')}
   $('#btnUndo').disabled=!hist.length;$('#btnRedo').disabled=!redo.length;
-  renderW6();
+  renderW6();markOsel();
 }
 const cellEl=(no,d)=>$('#g').querySelector(`td.c[data-no="${CSS.escape(no)}"][data-d="${d}"]`);
 function begin(){group=[]}
@@ -917,12 +921,94 @@ g.addEventListener('paste',e=>{
   }
   end();toast(`${n}セルを貼り付けました`+(skip?`（記号が分からない ${skip}セルは飛ばしました）`:''));
 });
+/* 残業・休出の欄の複数選択（Excelと同じ操作）
+   ・ドラッグ、またはShift＋クリックで範囲を選ぶ。Ctrl＋クリックで1マスずつ足す・外す
+   ・選んだまま数字を入れてEnter → 選んだ欄すべてに入る（その日の種類で残業・休出に振り分け）
+   ・Ctrl＋C でコピー、Ctrl＋V で貼り付け（1つの数字なら選んだ欄すべて、表なら選んだ範囲の左上から）
+   ・Delete で選んだ欄をまとめて消す。Esc で選択を外す。右クリックでもコピー・貼り付け・消去ができる */
+const otIds=()=>members(false).filter(m=>!isTofu(m.org)).map(m=>m.no);
+const oPos=t=>({no:t.dataset.no,d:+t.dataset.d});
+const oKey=p=>p.no+'|'+p.d;
+const otInput=(no,d)=>g.querySelector(`input.oti[data-no="${CSS.escape(no)}"][data-d="${d}"]`);
+function oRect(a,b){const ids=otIds(),i1=ids.indexOf(a.no),i2=ids.indexOf(b.no),S2=new Set();if(i1<0||i2<0)return S2;
+  for(let i=Math.min(i1,i2);i<=Math.max(i1,i2);i++)for(let d=Math.min(a.d,b.d);d<=Math.max(a.d,b.d);d++)S2.add(ids[i]+'|'+d);return S2}
+function oselList(){const ids=otIds();return [...oset].map(k=>{const i=k.lastIndexOf('|');return [k.slice(0,i),+k.slice(i+1)]}).filter(([no,d])=>otInput(no,d))
+  .sort((x,y)=>ids.indexOf(x[0])-ids.indexOf(y[0])||x[1]-y[1])}
+function markOsel(){g.querySelectorAll('input.oti.osel').forEach(x=>x.classList.remove('osel'));const L=oselList();if(L.length<2)return;L.forEach(([no,d])=>otInput(no,d).classList.add('osel'))}
+function oClear(){oset=new Set();oanc=null;markOsel()}
+// 選んだ欄の左上（いちばん上の人・いちばん左の日）
+function oTopLeft(){const L=oselList();if(!L.length)return null;const ids=otIds();let i=Infinity,d=Infinity;L.forEach(([no,dd])=>{i=Math.min(i,ids.indexOf(no));d=Math.min(d,dd)});return {no:ids[i],d}}
+// その日の種類に合わせて時間を入れる（勤務の日＝残業、休日＝休出、休出の日＝休出の時間。年休の日は入れない）
+function setHrs(no,d,val){const cur=cell(no,d),K=kindById(cur[0]);if(cur[2])return false;
+  if(K&&cur[6]){if(val!==''&&val===hkAuto(K))val='';put(no,d,undefined,undefined,undefined,val)}else if(K)put(no,d,undefined,val);else put(no,d,undefined,undefined,undefined,val);return true}
+const normNum=x=>String(x).trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+// コピーする文字（選んだ範囲を、タブと改行で区切った表にする。選んでいないマスは空欄）
+function oCopyText(t){const L=oselList();if(L.length<2)return t?t.value:'';const ids=otIds();
+  const is=L.map(x=>ids.indexOf(x[0])),ds=L.map(x=>x[1]),i1=Math.min(...is),i2=Math.max(...is),d1=Math.min(...ds),d2=Math.max(...ds);const rows=[];
+  for(let i=i1;i<=i2;i++){const r=[];for(let d=d1;d<=d2;d++){const el=oset.has(ids[i]+'|'+d)&&otInput(ids[i],d);r.push(el?el.value:'')}rows.push(r.join('\t'))}
+  return rows.join('\r\n')}
+// 貼り付け：1つの数字なら選んだ欄すべてに。表なら start を左上にして、右へ日付・下へ人の順に入れる
+function oPaste(txt,start){
+  if(gridRO()){roToast();return}
+  txt=String(txt||'').replace(/\r/g,'').replace(/\n+$/,'');if(txt==='')return;
+  const L=oselList();let n=0,skip=0,bad=0;
+  if(!/[\t\n]/.test(txt)&&L.length>1){const v=normNum(txt);if(v!==''&&(isNaN(+v)||+v<0||+v>=24)){toast('時間は0〜24の数字で入れてください');return}
+    const val=v===''||+v===0?'':+v;begin();L.forEach(([no,d])=>{if(setHrs(no,d,val))n++;else skip++});end();
+    toast(`選んだ ${n}か所に${val===''?'空欄':val+'時間'}を貼り付けました`+(skip?`（年休の日 ${skip}か所は飛ばしました）`:''));return}
+  const ids=otIds();let i=ids.indexOf(start.no);const d0=start.d;
+  begin();
+  for(const r of txt.split('\n')){
+    if(i<0||i>=ids.length)break;const no=ids[i++];
+    r.split('\t').forEach((raw,j)=>{const d=d0+j;if(d>nd())return;const v=normNum(raw);if(v==='')return;
+      if(isNaN(+v)||+v<0||+v>=24){bad++;return}
+      if(setHrs(no,d,+v===0?'':+v))n++;else skip++});
+  }
+  end();toast(`${n}か所に貼り付けました`+(skip?`（年休の日 ${skip}か所は飛ばしました）`:'')+(bad?`（数字でない・24以上の ${bad}か所は飛ばしました）`:''));
+}
+g.addEventListener('pointerdown',e=>{const t=e.target.closest('input.oti');if(!t){if(oset.size)oClear();return}
+  if(e.button===2){if(!oset.has(oKey(oPos(t)))){oset=new Set([oKey(oPos(t))]);oanc=oPos(t);markOsel()}return}   // 右クリックは、選んだ範囲の中ならそのまま
+  if((e.ctrlKey||e.metaKey)){e.preventDefault();const k=oKey(oPos(t));if(oset.size<2&&oanc)oset=new Set([oKey(oanc)]);if(oset.has(k))oset.delete(k);else oset.add(k);oanc=oPos(t);t.focus();markOsel();return}
+  if(e.shiftKey&&oanc){e.preventDefault();oset=oRect(oanc,oPos(t));t.focus();markOsel();return}
+  oanc=oPos(t);oset=new Set([oKey(oanc)]);odrag=true;markOsel()});
+g.addEventListener('pointerover',e=>{if(!odrag)return;const t=e.target.closest('input.oti');if(!t||!oanc)return;
+  oset=oRect(oanc,oPos(t));markOsel();const a=otInput(oanc.no,oanc.d);if(a&&document.activeElement!==a)a.focus();try{getSelection().removeAllRanges()}catch(_){}});
+addEventListener('pointerup',()=>{odrag=false});
+addEventListener('pointerdown',e=>{if(oset.size&&!e.target.closest('#g')&&!e.target.closest('#omenu'))oClear();if(!e.target.closest('#omenu'))$('#omenu')?.remove()});
+g.addEventListener('keydown',e=>{const t=e.target;if(!t.matches('input.oti'))return;
+  if(e.key==='Escape'){oClear();return}
+  const L=oselList();if(L.length<2||e.key!=='Delete')return;
+  e.preventDefault();if(gridRO()){roToast();return}let n=0;begin();L.forEach(([no,d])=>{if(setHrs(no,d,''))n++});end();toast(`選んだ ${n}か所の時間を消しました`)});
+// Ctrl＋C：複数選んでいれば表としてコピー。1マスで文字を選んでいなければ、そのマスの数字をコピー
+g.addEventListener('copy',e=>{const t=e.target;if(!t.matches||!t.matches('input.oti'))return;
+  const L=oselList();if(L.length<2&&t.selectionStart!==t.selectionEnd)return;
+  e.preventDefault();e.clipboardData.setData('text/plain',oCopyText(t));if(L.length>1)toast(`${L.length}か所をコピーしました`)});
+// Ctrl＋V
+g.addEventListener('paste',e=>{const t=e.target;if(!t.matches('input.oti'))return;
+  const txt=(e.clipboardData||window.clipboardData).getData('text')||'';const L=oselList(),multi=/[\t\n]/.test(txt.replace(/\r/g,'').replace(/\n+$/,''));
+  if(!multi&&L.length<2)return;   // 1マスに1つの数字なら、ふつうの貼り付け
+  e.preventDefault();oPaste(txt,L.length>1?oTopLeft():oPos(t))});
+// 右クリックのメニュー（コピー・貼り付け・消去）
+g.addEventListener('contextmenu',e=>{const t=e.target.closest('input.oti');if(!t)return;e.preventDefault();$('#omenu')?.remove();
+  const L=oselList(),n=Math.max(L.length,1),m=document.createElement('div');m.id='omenu';
+  m.innerHTML=`<button data-a="copy">コピー<kbd>Ctrl+C</kbd></button><button data-a="paste">貼り付け<kbd>Ctrl+V</kbd></button><button data-a="del">消去${n>1?`（${n}か所）`:''}<kbd>Delete</kbd></button>`;
+  m.style.left=Math.min(e.clientX,innerWidth-190)+'px';m.style.top=Math.min(e.clientY,innerHeight-120)+'px';document.body.appendChild(m);
+  m.onclick=async ev=>{const a=ev.target.closest('button')?.dataset.a;if(!a)return;m.remove();
+    if(a==='copy'){try{await navigator.clipboard.writeText(oCopyText(t));toast(n>1?`${n}か所をコピーしました`:'コピーしました')}catch(_){toast('コピーできませんでした。Ctrl＋C を使ってください')}}
+    else if(a==='paste'){try{const txt=await navigator.clipboard.readText();if(!txt){toast('貼り付けるものがありません');return}
+        if(!/[\t\n]/.test(txt.replace(/\r/g,'').replace(/\n+$/,''))&&oselList().length<2){oset=new Set([oKey(oPos(t))]);oanc=oPos(t)}
+        if(oselList().length<2&&!/[\t\n]/.test(txt.replace(/\r/g,'').replace(/\n+$/,''))){const v=normNum(txt);if(v!==''&&(isNaN(+v)||+v<0||+v>=24)){toast('時間は0〜24の数字で入れてください');return}begin();setHrs(t.dataset.no,+t.dataset.d,v===''||+v===0?'':+v);end();return}
+        oPaste(txt,oselList().length>1?oTopLeft():oPos(t))}catch(_){toast('ブラウザが貼り付けを許可していません。Ctrl＋V を使ってください')}}
+    else{if(gridRO()){roToast();return}const LL=oselList().length?oselList():[[t.dataset.no,+t.dataset.d]];let c=0;begin();LL.forEach(([no,d])=>{if(setHrs(no,d,''))c++});end();toast(`${c}か所の時間を消しました`)}};
+});
 g.addEventListener('change',e=>{
   const t=e.target;if(!t.classList.contains('oti'))return;if(gridRO()){roToast();render();return}
   let v=t.value.trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
   const f=t.dataset.f,cur=cell(t.dataset.no,+t.dataset.d);
   if(v&&(isNaN(+v)||+v<0||+v>=24)){t.value=f==='hk'?hkHours(cur,kindById(cur[0])):f==='hw'?(cur[4]??''):cur[1];toast((f==='ot'?'残業時間':'休出時間')+'は0〜24の数字（時間）で入力してください');return}
   let val=v===''||+v===0?'':+v;
+  // 複数の欄を選んでいるときは、選んだ欄すべてに同じ時間を入れる
+  {const L=oselList();if(L.length>1&&L.some(([no,d])=>no===t.dataset.no&&d===+t.dataset.d)){let n=0,sk=0;begin();L.forEach(([no,d])=>{if(setHrs(no,d,val))n++;else sk++});end();
+    toast(`選んだ ${n}か所に${val===''?'空欄':val+'時間'}を入れました`+(sk?`（年休の日 ${sk}か所は飛ばしました）`:''));return}}
   // 休日出勤の時間：自動の値と同じなら手入力の印は付けない（シフトを変えたら自動に戻る）
   if(f==='hk'){const K=kindById(cur[0]);if(K&&val!==''&&+val===hkAuto(K))val='';begin();put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);end();return}
   begin();if(f==='hw')put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);else put(t.dataset.no,+t.dataset.d,undefined,val);end();
