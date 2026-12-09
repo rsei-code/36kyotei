@@ -1197,11 +1197,13 @@ function sheetHTML(o){
     let min=0,ot=0;
     h+=`<tr style="height:${rowH}px"><td class="nm"><div>${esc(m.name)}</div><small>${esc(m.no)}</small></td>`;
     for(let d=1;d<=N;d++){
-      const v=cell(m.no,d),K=kindById(v[0]),w=dow(d),we=w===0||w===6||H.has(d),o2=(+v[1]||0)+(+v[4]||0);ot+=o2;
+      // その日の残業＋休日出勤の時間（休出のマスはシフトの実働時間を足す）
+      const v=cell(m.no,d),K=kindById(v[0]),w=dow(d),we=w===0||w===6||H.has(d);let o2=(+v[1]||0)+(+v[4]||0);
       let main='',cls=we?'we':'';
       let st='';
-      if(K){if(v[2]){min+=workMin(K);main='<div class="l pl">年休</div>';cls+=' pd'}else{if(v[6])ot+=workMin(K)/60;else min+=workMin(K);main=`<div class="l">${hh(tm(K.s))}</div><div class="e">${hh(tm(K.e))}</div>`+(v[6]?'<span class="hq">休出</span>':'');st=`background:${colT(tm(K.s),tm(K.e))}`}}
-      const ev=evMap[m.no]&&evMap[m.no][d];h+=`<td class="${cls}" style="${st}">${ev?'<i class="evm"></i>':''}${main}${o2?`<span class="o">+${o2}</span>`:''}</td>`;
+      if(K){if(v[2]){min+=workMin(K);main='<div class="l pl">年休</div>';cls+=' pd'}else{if(v[6])o2+=workMin(K)/60;else min+=workMin(K);main=`<div class="l">${hh(tm(K.s))}</div><div class="e">${hh(tm(K.e))}</div>`+(v[6]?'<span class="hq">休出</span>':'');st=`background:${colT(tm(K.s),tm(K.e))}`}}
+      ot+=o2;const o2t=Math.round(o2*10)/10;
+      const ev=evMap[m.no]&&evMap[m.no][d];h+=`<td class="${cls}" style="${st}">${ev?'<i class="evm"></i>':''}${main}${o2t?`<span class="o">+${o2t}</span>`:''}</td>`;
     }
     h+=`<td class="hr">${Math.round(min/6)/10}</td><td class="hr ot">${Math.round(ot*10)/10||''}</td></tr>`;
   }
@@ -1210,7 +1212,7 @@ function sheetHTML(o){
     <div class="t2"><span>Section：<b>${esc(shortOrg(o))}</b></span><span class="ym"><b>${y}</b>年 <b>${mo}</b>月</span><span class="lg">${legend}</span></div>
     ${h}
     ${evHTML}
-    <div class="ft">${esc(o.replace(/[\s　]+/g,' '))}　／　作成 ${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}　／　マスの上が出勤、下が退勤の時刻（例：8／17＝8:00〜17:00）。右上の赤い数字は残業・休日出勤の予定時間。「休出」は休日出勤（時間は右の残業+休出に含む）。左上の青い印はイベントのある日。灰色は休日</div></div>`;
+    <div class="ft">${esc(o.replace(/[\s　]+/g,' '))}　／　作成 ${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}　／　マスの上が出勤、下が退勤の時刻（例：8／17＝8:00〜17:00）。右上の赤い数字はその日の残業・休日出勤の予定時間（「休出」の日はその日の勤務時間）。右の残業+休出はその合計。左上の青い印はイベントのある日。灰色は休日</div></div>`;
 }
 const SHEET_CSS=`.sp{width:1123px;height:794px;padding:26px 30px;background:#fff;color:#111;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
 .sp *{box-sizing:border-box}.t1{font-size:24px;font-weight:800;letter-spacing:.01em}
@@ -1223,7 +1225,7 @@ const SHEET_CSS=`.sp{width:1123px;height:794px;padding:26px 30px;background:#fff
 .st td.nm{text-align:left;padding:0 5px;font-size:10px;line-height:1.1}.st td.nm div{font-weight:700;overflow:hidden;text-overflow:ellipsis}.st td.nm small{color:#666;font-size:8px}
 .st td{position:relative}.st td .l{font-size:12px;font-weight:800;line-height:1.05}.st td .l.pl{font-size:9px}.st td .e{font-size:9px;line-height:1;color:#333}
 .st td .hq{position:absolute;bottom:0;right:1px;font-size:7px;color:#c62828;font-weight:800;line-height:1}
-.st td .o{position:absolute;top:0;right:1px;font-size:8px;color:#c62828;font-weight:800;line-height:1}
+.st td .o{position:absolute;top:0;right:1px;font-size:9px;color:#c62828;font-weight:800;line-height:1}
 .lgc{display:inline-block;padding:1px 7px;margin-right:5px;border-radius:4px;font-weight:700;font-size:11px}.lgc.pd{background:#f9c9d3}
 .st td.pd{background:#f9c9d3}.st td.fr{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.6) 4px 6px)!important}
 .st td.hr{font-weight:700;font-size:12px}.st td.hr.ot{color:#c62828}
