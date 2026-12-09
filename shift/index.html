@@ -1002,9 +1002,9 @@ function rowsFor(m,from,to){
   }
   return out;
 }
-function buildCsv(){
+function buildCsv(list){
   // 固定の人（表に出さない人）もCSVには入れる
-  const list=csvMembers();
+  list=list||csvMembers();
   return [HDR,...list.flatMap(m=>rowsFor(m,1,nd()))].map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')+'\r\n';
 }
 // CSVに入る人（固定の人も含む）
@@ -1012,14 +1012,14 @@ function buildCsv(){
 const isHaken=no=>+no>=8000;
 function csvMembers(){return (org==='*'?orgs().flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true)).filter(m=>!isHaken(m.no))}
 // エラーがあるときは勤怠取り込みCSVを出さず、内容を一覧で知らせる
-function csvBlocked(){
+function csvBlocked(sel){
   // 7日連続・勤務間隔11時間未満は、いまは止めない（画面の表示だけ）
   const CSV_STOP=['w','h','w6','legal'];
-  const ms=csvMembers(),list=checkMembers(ms).list.filter(x=>CSV_STOP.includes(x.k));if(!list.length)return false;
+  const ms=sel||csvMembers(),list=checkMembers(ms).list.filter(x=>CSV_STOP.includes(x.k));if(!list.length)return false;
   const by=new Map();list.forEach(x=>{if(!by.has(x.no))by.set(x.no,[]);by.get(x.no).push(x)});
   const mOf=no=>ms.find(m=>m.no===no)||{};const shown=new Set(members(false).map(m=>m.no));
   showModal(`<h2 style="color:var(--critical)">勤怠取り込みCSVを出力できません</h2>
-    <p class="small">${mlabel(mk)}・${esc(orgLabel())}に、直していないエラーが <b>${by.size}名・${list.length}件</b> あります。シフトを直してから、もう一度「勤怠取り込みCSV」を押してください。</p>
+    <p class="small">${mlabel(mk)}・${esc(orgLabel())}${sel?'（選んだ人）':''}に、直していないエラーが <b>${by.size}名・${list.length}件</b> あります。シフトを直してから、もう一度「勤怠取り込みCSV」を押してください。</p>
     <div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:8px 0">
     <table class="f"><thead><tr><th style="width:150px">氏名</th><th>エラーの内容</th></tr></thead><tbody>${[...by].map(([no,L])=>{const m=mOf(no);
       return `<tr><td style="vertical-align:top"><b>${esc(m.name||no)}</b><div class="small">${esc(no)}${org==='*'?'・'+esc(shortOrg(m.org||'')):''}${isFixed(no)?'・固定の人':''}</div></td><td>${L.map(x=>`<div style="padding:2px 0">${shown.has(no)&&x.d?`<button type="button" class="lnkbtn csvJump" data-no="${esc(no)}" data-d="${x.d}">${x.d}日</button> `:''}${esc(x.t)}</div>`).join('')}</td></tr>`}).join('')}</tbody></table></div>
@@ -1028,12 +1028,32 @@ function csvBlocked(){
   document.querySelectorAll('.csvJump').forEach(b=>b.onclick=()=>{closeModal();const no=b.dataset.no,d=+b.dataset.d;select(no,d);cellEl(no,d)?.scrollIntoView({block:'center',inline:'center'})});
   return true;
 }
+// 勤怠取り込みCSV：出力する人を選んでから出す（最初は全員にチェック。エラーのチェックも選んだ人だけ）
 $('#btnCsv').onclick=()=>{
   if(gridRO())return;
-  if(csvBlocked())return;
-  const csv=buildCsv(),all=org==='*';
+  const all=csvMembers(),byOrg=new Map();all.forEach(m=>{if(!byOrg.has(m.org))byOrg.set(m.org,[]);byOrg.get(m.org).push(m)});
+  const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}" checked> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" checked> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
+  showModal(`<h2>勤怠取り込みCSV</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをCSVに入れます（派遣社員は入りません）。</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="cq" data-q="all">全員</button><button type="button" class="cq" data-q="none">全員はずす</button><button type="button" class="cq" data-q="jp">日本人だけ</button><button type="button" class="cq" data-q="fr">外国人だけ</button><span class="small" id="csvCnt" style="align-self:center;margin-left:auto"></span></div>
+    <div style="max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${[...byOrg].map(grp).join('')||'<div class="empty">CSVに入る人がいません</div>'}</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="csvGo">CSVを出力</button><button id="csvCancel">キャンセル</button></div>`);
+  const boxes=()=>[...document.querySelectorAll('.csvM')];
+  const cnt=()=>{const n=boxes().filter(c=>c.checked).length;$('#csvCnt').textContent=`${n} / ${all.length}名`;document.querySelectorAll('.csvO').forEach(o=>{const L=boxes().filter(c=>c.dataset.o===o.dataset.o);o.checked=L.every(c=>c.checked);o.indeterminate=!o.checked&&L.some(c=>c.checked)})};
+  document.querySelectorAll('.cq').forEach(b=>b.onclick=()=>{const q=b.dataset.q;boxes().forEach(c=>c.checked=q==='all'||(q!=='none'&&natOf(c.value)===q));cnt()});
+  document.querySelectorAll('.csvO').forEach(o=>o.onchange=()=>{boxes().filter(c=>c.dataset.o===o.dataset.o).forEach(c=>c.checked=o.checked);cnt()});
+  boxes().forEach(c=>c.onchange=cnt);cnt();
+  $('#csvCancel').onclick=closeModal;
+  $('#csvGo').onclick=()=>{
+    const pick=new Set(boxes().filter(c=>c.checked).map(c=>c.value)),sel=all.filter(m=>pick.has(m.no));
+    if(!sel.length){toast('1人以上選んでください');return}
+    closeModal();exportCsv(sel,sel.length<all.length);
+  };
+};
+function exportCsv(sel,part){
+  if(csvBlocked(sel))return;
+  const csv=buildCsv(sel),all=org==='*';
   const sj=new Uint8Array(Encoding.convert(Encoding.stringToCode(csv),{to:'SJIS',from:'UNICODE'}));
-  const name=`予定実績_${mk.replace('-','')}_${all?'全部署':orgLabel()}.csv`;
+  const name=`予定実績_${mk.replace('-','')}_${all?'全部署':orgLabel()}${part?`_${sel.length}名`:''}.csv`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sj],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
   toast(name+' を出力しました');
 };
