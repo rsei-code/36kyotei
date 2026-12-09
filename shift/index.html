@@ -360,7 +360,7 @@ const API_URL='https://script.google.com/macros/s/AKfycby3AT8zW9LmYXrReV3V9yZB1o
 /* 現場（権限「現場」）への公開スイッチ。
    true の間は、現場の人がログインすると「Coming soon」を表示し、操作・保存はできない（人事はふだんどおり使える）。
    部署への確認が済んだら false に変えるだけで、現場の人も使えるようになる。 */
-const GENBA_LOCK=true;
+const GENBA_LOCK=false;
 const TOKEN_KEY='masuda_token';   // 36協定レポートと共通。同じ rsei-code.github.io の中なら、片方でログインすればもう片方も入れる
 const Net={token:null,user:null,admin:false,loaded:new Set(),rowSnap:new Map(),confSnap:{},memSnap:new Map(),dmSnap:new Map(),timer:null,inflight:false,again:false,state:'saved',onLogin:null};
 function tokGet(){try{return localStorage.getItem(TOKEN_KEY)}catch(e){return null}}
