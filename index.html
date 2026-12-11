@@ -380,17 +380,19 @@ table.wk{width:max-content;font-size:12px}
       <div id="gAlerts"></div>
       <div class="kpis" id="gKpis"></div>
       <div class="tabs" id="gTabs" role="tablist">
-        <button data-gtab="annual" class="on">年度一覧</button>
+        <button data-gtab="annual" class="on">月次</button>
         <button data-gtab="weekly">週次</button>
       </div>
       <div class="gview" id="g-annual"><div class="card">
+        <h2>月次（協定年度の月ごと）</h2>
+        <p class="desc">協定年度の起算月から1か月ごとに、その月の「残業＋休日労働」の合計時間を並べています。右端は年間の合計と特別条項の回数です。</p>
         <div id="gHead"></div>
         <div class="legend annLegend"></div>
         <div class="tablewrap" id="gAnnual" style="max-height:none"></div>
       </div></div>
       <div class="gview hidden" id="g-weekly">
       <div class="card">
-        <h2>週次（土曜起算・金曜締め）</h2>
+        <h2>週次（土曜〜金曜の週ごと）</h2>
         <p class="desc">対象月を含む週ごとに、土曜日〜金曜日の「残業＋休日労働」の合計時間を載せています。月をまたぐ週は、前後の月の分も含めて合計します。表は横にスクロールできます。数字にマウスを重ねると内訳を表示します。</p>
         <div class="wkTools">
           <label>並び順</label><select id="gwSort"><option value="org">組織・従業員番号順</option><option value="tot">時間の多い順</option></select>
@@ -411,12 +413,14 @@ table.wk{width:max-content;font-size:12px}
     <div id="alerts"></div>
     <div class="kpis" id="kpis"></div>
     <div class="tabs" role="tablist">
-      <button data-tab="annual" class="on">年度一覧</button>
+      <button data-tab="annual" class="on">月次</button>
       <button data-tab="summary">集計（全体・部署別）</button>
     </div>
 
     <section class="view" id="v-annual">
       <div class="card">
+        <h2>月次（協定年度の月ごと）</h2>
+        <p class="desc">協定年度の起算月から1か月ごとに、その月の「残業＋休日労働」の合計時間を並べています。右端は年間の合計と特別条項の回数です。</p>
         <div id="aHead"></div>
         <div class="toolbar">
           <label>組織</label><select id="aOrg"></select>
@@ -1008,7 +1012,7 @@ function renderOrg(){
   s+=rows.map(o=>`<tr><td>${esc(o.org)}</td><td class="r num">${o.n}</td><td class="sepL"><div style="display:flex;align-items:center;gap:8px"><svg width="110" height="12"><rect x="0" y="1" width="${Math.max(o.a.mAvg/mx*110,1)}" height="10" rx="2" fill="var(--s1)"/></svg><span class="num">${hm(o.a.mAvg)}</span></div></td><td class="r num">${hm(o.a.mSum)}</td><td class="r num sepL">${hm(o.a.yAvg)}</td><td class="r num">${hm(o.a.ySum)}</td><td class="r num sepL">${col(o.w1,'warnTxt')}</td><td class="r num">${col(o.o45,'redTxt')}</td><td class="r num">${col(o.o80,'overTxt')}</td><td class="r num sepL">${o.kyu}</td></tr>`).join('');
   $('#orgTable').innerHTML=s+'</tbody></table>';
 }
-// ---------- 年度一覧（勤怠システムと同じ形式） ----------
+// ---------- 月次（協定年度の月ごと。勤怠システムと同じ形式） ----------
 const metric='both';
 function mval(e){return e?e.ot+e.shk+e.hok:0}
 function fyLabel(){const fy=fyMonths(curMonth);const f=k=>k.slice(0,4)+'年'+k.slice(5)+'月度';return f(fy[0])+' 〜 '+f(fy[11])}
@@ -1374,3 +1378,4 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
+
