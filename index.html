@@ -1186,31 +1186,54 @@ document.addEventListener('click',e=>{const th=e.target.closest('th[data-asort]'
 // 日別データは、週次タブを開いたときにだけ月単位で取得し、取得後はこの画面を閉じるまで使い回す
 let dayCache={}, dayLoading={}, monthDaysUnsupported=false;
 const dayCached=(m,nos)=>{const C=dayCache[m];return !!C&&nos.every(no=>no in C)};
-async function loadDays(m,nos,progress){
-  while(dayLoading[m]) await dayLoading[m];
-  const M=store.months[m];if(!M)return {};
-  const C=dayCache[m]||(dayCache[m]={});
-  for(const no of nos){const e=M.emps[no];if(!(no in C)&&e&&Array.isArray(e.days))C[no]=e.days}
-  const need=nos.filter(no=>!(no in C));
-  if(!need.length)return C;
+// need = { '2026-11': [従業員番号…], '2026-12': […] }。足りない月をまとめて1回で取得する
+// quiet：裏での先読み（画面には何も出さず、1人ずつの取得もしない）
+async function loadMonths(need,progress,quiet){
+  for(const m in need) while(dayLoading[m]) await dayLoading[m].catch(()=>{});
+  const want={};
+  for(const m in need){
+    const M=store.months[m];if(!M)continue;
+    const C=dayCache[m]||(dayCache[m]={});
+    need[m].forEach(no=>{const e=M.emps[no];if(!(no in C)&&e&&Array.isArray(e.days))C[no]=e.days});
+    const miss=need[m].filter(no=>!(no in C));if(miss.length)want[m]=miss;
+  }
+  const ms=Object.keys(want);if(!ms.length)return;
   const job=(async()=>{
-    // ① サーバーに「月の全員分の日別データ」を返す getMonthDays があれば、1回の問い合わせで済む
+    // ① サーバーの getMonthDays で、必要な月をまとめて1回で取得
     if(!monthDaysUnsupported){
-      try{const r=await api('getMonthDays',token,m);
-        if(r&&typeof r==='object'&&!Array.isArray(r)){for(const no in r)C[no]=r[no]||[];need.forEach(no=>{if(!(no in C))C[no]=[]});return}
+      try{const r=await api('getMonthDays',token,ms);
+        if(r&&typeof r==='object'&&ms.every(m=>r[m]&&typeof r[m]==='object')){
+          ms.forEach(m=>{const C=dayCache[m]||(dayCache[m]={});for(const no in r[m])C[no]=r[m][no]||[];want[m].forEach(no=>{if(!(no in C))C[no]=[]})});
+          return;
+        }
         monthDaysUnsupported=true;
-      }catch(e){if(e.message==='SESSION_EXPIRED')throw e;monthDaysUnsupported=true}
+      }catch(e){if(e.message==='SESSION_EXPIRED')throw e;if(quiet)return;monthDaysUnsupported=true}
     }
-    // ② ない場合は、1人ずつ getDetail で取得（同時に6件まで）
-    let i=0,done=0;progress&&progress(0,need.length);
-    const worker=async()=>{while(i<need.length){const no=need[i++];
+    if(quiet)return;
+    // ② サーバーが古いときは、1人ずつ getDetail で取得（同時に6件まで）
+    const list=[];ms.forEach(m=>want[m].forEach(no=>list.push([m,no])));
+    let i=0,done=0;progress&&progress(0,list.length);
+    const worker=async()=>{while(i<list.length){const [m,no]=list[i++];const C=dayCache[m]||(dayCache[m]={});
       try{C[no]=await api('getDetail',token,no,m)}catch(e){if(e.message==='SESSION_EXPIRED')throw e;C[no]=null}
-      done++;progress&&progress(done,need.length)}};
-    await Promise.all(Array.from({length:Math.min(6,need.length)},worker));
+      done++;progress&&progress(done,list.length)}};
+    await Promise.all(Array.from({length:Math.min(6,list.length)},worker));
   })();
-  dayLoading[m]=job;
-  try{await job}finally{delete dayLoading[m]}
-  return C;
+  ms.forEach(m=>dayLoading[m]=job);
+  try{await job}finally{ms.forEach(m=>{if(dayLoading[m]===job)delete dayLoading[m]})}
+}
+// 週次に必要な月と人
+function weeklyNeed(rows){
+  const ms=[...new Set(weekGrid(curMonth).flat().map(x=>x.m))].filter(m=>store.months[m]);
+  rows=rows.filter(r=>ms.some(m=>store.months[m].emps[r.no]));
+  const need={};ms.forEach(m=>need[m]=rows.filter(r=>store.months[m].emps[r.no]).map(r=>r.no));
+  return {ms,rows,need};
+}
+// 現場管理者の画面を開いたら、週次タブを押す前に裏で読み込んでおく
+function prefetchWeekly(){
+  if(mode!=='genba'||!curMonth||!store.months[curMonth]||!token||monthDaysUnsupported)return;
+  const {ms,need}=weeklyNeed(genbaRows());
+  if(ms.every(m=>dayCached(m,need[m])))return;
+  loadMonths(need,null,true).catch(()=>{});
 }
 function hasDay(m,d){const M=store.months[m];if(!M)return false;const R=M.ranges||[];return R.length?R.some(([f,t])=>d>=f&&d<=t):d<=M.maxDay}
 const WD='日月火水木金土';
@@ -1229,25 +1252,21 @@ const wSeq={gw:0};
 function renderWeeklyVisible(){
   if(!curMonth||!store.months[curMonth]||!token)return;
   if(mode==='genba'&&gTab==='weekly') renderWeekly('gw',genbaRows());
+  else prefetchWeekly();
 }
 async function renderWeekly(k,rows){
   const seq=++wSeq[k],el=$('#'+k+'Table'),mk=curMonth,weeks=weekGrid(mk);
   const sortBy=$('#'+k+'Sort').value;
-  const ms=[...new Set(weeks.flat().map(x=>x.m))].filter(m=>store.months[m]);
-  rows=rows.filter(r=>ms.some(m=>store.months[m].emps[r.no]));
+  const W=weeklyNeed(rows),ms=W.ms;rows=W.rows;
   $('#'+k+'Count').textContent=rows.length?rows.length+' 名':'';
   if(!rows.length){el.innerHTML='<div class="empty">対象者がいません</div>';return}
-  const data={};
+  const show=t=>{if(seq===wSeq[k])el.innerHTML=`<div class="wkLoad"><i class="spin"></i>${esc(t)}</div>`};
   try{
-    for(const m of ms){
-      const nos=rows.filter(r=>store.months[m].emps[r.no]).map(r=>r.no);
-      const show=t=>{if(seq===wSeq[k])el.innerHTML=`<div class="wkLoad"><i class="spin"></i>${esc(t)}</div>`};
-      if(!dayCached(m,nos))show(mlabel(m)+'の日別データを読み込み中…');
-      data[m]=await loadDays(m,nos,(a,b)=>show(`${mlabel(m)}の日別データを読み込み中…（${a} / ${b}名）`));
-      if(seq!==wSeq[k])return;
-    }
-  }catch(e){if(seq===wSeq[k])el.innerHTML=e.message==='SESSION_EXPIRED'?'':`<div class="empty">日別データを読み込めませんでした：${esc(e.message)}</div>`;return}
+    if(!ms.every(m=>dayCached(m,W.need[m])))show('週次のデータを読み込み中…');
+    await loadMonths(W.need,(a,b)=>show(`週次のデータを読み込み中…（${a} / ${b}名）`));
+  }catch(e){if(seq===wSeq[k])el.innerHTML=e.message==='SESSION_EXPIRED'?'':`<div class="empty">週次のデータを読み込めませんでした：${esc(e.message)}</div>`;return}
   if(seq!==wSeq[k])return;
+  const data={};ms.forEach(m=>data[m]=dayCache[m]||{});
   // 行ごとの集計
   const idx={};
   const dayRec=(m,no,d)=>{const key=m+'|'+no;let b=idx[key];if(!b){b=idx[key]={};const arr=data[m]&&data[m][no];if(arr)arr.forEach(x=>b[x[0]]=x);if(arr===null)b.err=1}return b.err?'err':b[d]};
