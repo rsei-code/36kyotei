@@ -260,6 +260,42 @@ a.appLink .arw{font-size:15px;margin-left:1px}
 .mailPrev pre{white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.6;background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:400;display:none;align-items:center;justify-content:center;color:#fff;font-size:15px}
 #busy>span{background:rgba(0,0,0,.7);padding:12px 20px;border-radius:8px;display:flex;align-items:center}
+/* 週次（土曜起算・金曜締め） */
+.wkTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.wkTools label{font-size:12px;color:var(--ink-2)}
+.wkWrap{max-height:72vh}
+table.wk{width:max-content;font-size:12px}
+.wk th,.wk td{padding:4px 6px;border-right:1px solid var(--grid)}
+.wk thead th{text-align:center;cursor:default;background:var(--surface-2);line-height:1.25}
+.wk thead tr:first-child th{height:32px}
+.wk thead tr:nth-child(2) th{top:32px}
+.wk thead th.wh{font-weight:700;color:var(--ink);border-bottom:1px solid var(--border)}
+.wk thead th.wh span{font-weight:500;color:var(--ink-2);margin-left:4px}
+.wk thead th.dh{min-width:44px;font-weight:500}
+.wk th.sat{color:var(--s1)}.wk th.sun{color:var(--critical)}
+.wk th.out,.wk td.out{opacity:.5}
+.wk td.d{text-align:right;min-width:44px}
+.wk td.d.hol{color:var(--s2);font-weight:700}
+.wk td.d.x{background:var(--absent)}
+.wk td.d.na{background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,var(--surface) 4px 8px)}
+.wk .wt{background:color-mix(in srgb,var(--accent) 11%,var(--surface));font-weight:700;text-align:right;min-width:64px;border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+.wk thead th.wt{color:var(--accent);text-align:center}
+.wk td.wt.z{color:var(--muted);font-weight:500}
+.wk td.wt sup{color:var(--warn-ink);font-size:10px}
+.wk .mt{background:var(--surface-2);font-weight:700;text-align:right;min-width:70px;border-left:2px solid var(--border)}
+.wk thead th.mt{text-align:center}
+.wk .stk{position:sticky;background:var(--surface);z-index:1}
+.wk thead .stk{z-index:3;background:var(--surface-2)}
+.wk .c1{left:0;min-width:66px;max-width:66px;text-align:right}
+.wk .c2{left:66px;min-width:140px;max-width:140px;overflow:hidden;text-overflow:ellipsis;border-right:2px solid var(--border)}
+.wk td.c2 span{display:block;font-size:10.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis}
+.wk tbody tr:nth-child(even) td{background-color:color-mix(in srgb,var(--surface-2) 40%,transparent)}
+.wk tbody tr:nth-child(even) td.stk{background:color-mix(in srgb,var(--surface-2) 40%,var(--surface))}
+.wk tbody tr:hover td,.wk tbody tr:hover td.stk{background:var(--surface-2)}
+.wk tbody tr:hover td.wt{background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.wk tr.ret td{color:var(--muted)}
+.wkLoad{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink-2);padding:30px}
+.wkLoad .spin{border-color:var(--grid);border-top-color:var(--accent);margin:0}
 @media print{
   header .actions, #loadCard, .tabs, .toolbar, #settingsCard{display:none!important}
   .view{display:block!important}
@@ -340,10 +376,27 @@ a.appLink .arw{font-size:15px;margin-left:1px}
     <div id="gBody">
       <div id="gAlerts"></div>
       <div class="kpis" id="gKpis"></div>
-      <div class="card">
+      <div class="tabs" id="gTabs" role="tablist">
+        <button data-gtab="annual" class="on">年度一覧</button>
+        <button data-gtab="weekly">週次（日別）</button>
+      </div>
+      <div class="gview" id="g-annual"><div class="card">
         <div id="gHead"></div>
         <div class="legend annLegend"></div>
         <div class="tablewrap" id="gAnnual" style="max-height:none"></div>
+      </div></div>
+      <div class="gview hidden" id="g-weekly">
+      <div class="card">
+        <h2>週次（土曜起算・金曜締め）</h2>
+        <p class="desc">対象月を含む週を、土曜日〜金曜日の1週間ずつ並べています。数値は日ごとの「残業＋休日労働」で、青枠の列が<b>その週（土〜金）の合計＝週計</b>です。月をまたぐ週は、前後の月のデータも含めて合計します。表は横にスクロールできます。</p>
+        <div class="wkTools">
+          <label>表示</label><select id="gwView"><option value="day">日別＋週計</option><option value="week">週計のみ</option></select>
+          <label>並び順</label><select id="gwSort"><option value="org">組織・従業員番号順</option><option value="tot">月計の多い順</option></select>
+          <span class="small" id="gwCount"></span>
+        </div>
+        <div class="legend"><span><i style="background:color-mix(in srgb,var(--accent) 11%,var(--surface));border:2px solid var(--accent)"></i>週計（土〜金の合計）</span><span><i style="background:var(--s2)"></i>文字がオレンジ＝休日労働を含む日</span><span><i style="background:var(--absent);border:1px solid var(--muted)"></i>在籍なし</span><span><i style="background:repeating-linear-gradient(45deg,var(--surface-2) 0 3px,var(--surface) 3px 6px);border:1px solid var(--border)"></i>データ未登録</span><span><b style="color:var(--warn-ink)">※</b> 未登録の日を含む週計</span></div>
+        <div class="tablewrap wkWrap" id="gwTable"></div>
+      </div>
       </div>
       <div class="card">
         <h2>判定の見方</h2>
@@ -357,6 +410,7 @@ a.appLink .arw{font-size:15px;margin-left:1px}
     <div class="kpis" id="kpis"></div>
     <div class="tabs" role="tablist">
       <button data-tab="annual" class="on">年度一覧</button>
+      <button data-tab="weekly">週次（日別）</button>
       <button data-tab="summary">集計（全体・部署別）</button>
     </div>
 
@@ -370,6 +424,20 @@ a.appLink .arw{font-size:15px;margin-left:1px}
           <span class="legend annLegend" style="margin:0"></span>
         </div>
         <div class="tablewrap" id="aAnnual"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="v-weekly">
+      <div class="card">
+        <h2>週次（土曜起算・金曜締め）</h2>
+        <p class="desc">対象月を含む週を、土曜日〜金曜日の1週間ずつ並べています。数値は日ごとの「残業＋休日労働」で、青枠の列が<b>その週（土〜金）の合計＝週計</b>です。月をまたぐ週は、前後の月のデータも含めて合計します。表は横にスクロールできます。</p>
+        <div class="wkTools"><label>組織</label><select id="wOrg"></select>
+          <label>表示</label><select id="wView"><option value="day">日別＋週計</option><option value="week">週計のみ</option></select>
+          <label>並び順</label><select id="wSort"><option value="org">組織・従業員番号順</option><option value="tot">月計の多い順</option></select>
+          <span class="small" id="wCount"></span>
+        </div>
+        <div class="legend"><span><i style="background:color-mix(in srgb,var(--accent) 11%,var(--surface));border:2px solid var(--accent)"></i>週計（土〜金の合計）</span><span><i style="background:var(--s2)"></i>文字がオレンジ＝休日労働を含む日</span><span><i style="background:var(--absent);border:1px solid var(--muted)"></i>在籍なし</span><span><i style="background:repeating-linear-gradient(45deg,var(--surface-2) 0 3px,var(--surface) 3px 6px);border:1px solid var(--border)"></i>データ未登録</span><span><b style="color:var(--warn-ink)">※</b> 未登録の日を含む週計</span></div>
+        <div class="tablewrap wkWrap" id="wTable"></div>
       </div>
     </section>
 
@@ -388,7 +456,7 @@ a.appLink .arw{font-size:15px;margin-left:1px}
         </div>
         <div class="card">
           <h2>対象月の上位20名</h2>
-          <p class="desc">点線は原則上限と特別条項の上限。棒をクリックで個人詳細。</p>
+          <p class="desc">点線は原則上限と特別条項の上限。棒にマウスを重ねると内訳を表示。</p>
           <div class="legend" id="topLegend"></div>
           <div id="top"></div>
         </div>
@@ -474,7 +542,7 @@ async function reload(){applyData(await api('getData',token))}
 // 取得済みのデータを画面に反映（サーバーへの問い合わせはしない）
 function applyData(d){
   user=d.user;conf=Object.assign({},DEFAULT_CONF,d.conf);companyAvg=d.companyAvg||{};lastUpdate=d.lastUpdate||null;store={months:d.months||{}};
-  fillConf();render();
+  dayCache={};fillConf();render();
 }
 function showLogin(msg){isAdmin=false;document.body.dataset.mode='genba';ssDel();token=null;user=null;store={months:{}};results=[];curMonth=null;try{render()}catch(e){}$('#login').style.display='flex';$('#lErr').textContent=msg||'';$('#lErr').style.color=msg==='ログアウトしました。'?'#52514e':'';$('#lPw').value='';$('#modalBg').style.display='none';let kept=null;try{kept=localStorage.getItem('k36_no')}catch(e){}$('#lKeep').checked=!!kept;$('#lNo').value=kept||'';setTimeout(()=>(kept?$('#lPw'):$('#lNo')).focus(),50)}
 // ログインはシフト作成と共通（同じ rsei-code.github.io の中で共有）。片方でログインすれば、もう片方もパスワードなしで開ける
@@ -710,6 +778,7 @@ function render(){
   lvCache={};results=lvCache[curMonth]=compute(curMonth);curRes=results.filter(r=>!r.retired);
   showHok=results.some(r=>r.hok>0);
   renderAlerts();renderSummary();renderOrg();renderAnnualAdmin();renderGenba();renderDataInfo();
+  renderWeeklyVisible();
 }
 function renderAlerts(){
   const fy=fyMonths(curMonth), upto=fy.slice(0,fy.indexOf(curMonth)+1);
@@ -796,16 +865,16 @@ function listModal(title,sub,head,body,cols){
 function openLvList(key,l){
   const fy=fyMonths(curMonth);
   const rows=[...lvGroups[key].ys[l].values()].sort((a,b)=>b.hits.length-a.hits.length||(+a.no||0)-(+b.no||0));
-  const body=rows.map(x=>`<tr ${x.now?`class="click" data-no="${esc(x.no)}"`:'class="ret"'}><td class="r num">${esc(x.no)}</td><td>${esc(x.name)}${x.now?'':' <span class="badge b-none">在籍なし</span>'}</td><td>${esc(x.org)}</td><td class="r num">${x.hits.length}か月</td><td class="hits">${x.hits.map(h=>`<b>${mshort(h.m)}</b> ${esc(h.why)}`).join('<br>')}</td></tr>`).join('');
-  listModal(`${LVNAME(l)}　年度累計 ${rows.length}名`,`${mlabel(fy[0])}〜${mlabel(curMonth)}に1回以上該当した人（退職者を含む）。在籍中の人は行をクリックすると個人詳細を開きます。`,
+  const body=rows.map(x=>`<tr ${x.now?'':'class="ret"'}><td class="r num">${esc(x.no)}</td><td>${esc(x.name)}${x.now?'':' <span class="badge b-none">在籍なし</span>'}</td><td>${esc(x.org)}</td><td class="r num">${x.hits.length}か月</td><td class="hits">${x.hits.map(h=>`<b>${mshort(h.m)}</b> ${esc(h.why)}`).join('<br>')}</td></tr>`).join('');
+  listModal(`${LVNAME(l)}　年度累計 ${rows.length}名`,`${mlabel(fy[0])}〜${mlabel(curMonth)}に1回以上該当した人（退職者を含む）。`,
     '<th class="r">従業員番号</th><th>氏名</th><th>組織</th><th class="r">該当月数</th><th>該当した月</th>',body,5);
 }
 function openYearList(key,k){
   const fy=fyMonths(curMonth), lim=conf.year*60, rs=lvGroups[key].yr[k];
   const body=rs.map(r=>{let c=0,when='';for(const m of fy){if(m>curMonth)break;c+=r.monthly[m]||0;if(!when&&c>lim)when=mshort(m)}
-    return `<tr class="click" data-no="${esc(r.no)}"><td class="r num">${esc(r.no)}</td><td>${esc(r.name)}</td><td>${esc(r.org)}</td><td class="r num"><b>${hm(r.yearH)}</b></td><td class="r num">${r.yearH>lim?'超過 '+hm(r.yearH-lim):hm(lim-r.yearH)}</td><td>${when||'—'}</td><td class="r num">${hm(conf.spYear*60-r.yearH)}</td><td class="r num">${r.cnt45} / ${conf.spCount}回</td></tr>`}).join('');
+    return `<tr><td class="r num">${esc(r.no)}</td><td>${esc(r.name)}</td><td>${esc(r.org)}</td><td class="r num"><b>${hm(r.yearH)}</b></td><td class="r num">${r.yearH>lim?'超過 '+hm(r.yearH-lim):hm(lim-r.yearH)}</td><td>${when||'—'}</td><td class="r num">${hm(conf.spYear*60-r.yearH)}</td><td class="r num">${r.cnt45} / ${conf.spCount}回</td></tr>`}).join('');
   listModal(k==='over'?`年間${conf.year}h超　${rs.length}名`:`年間${conf.year}hまで残り60h以内　${rs.length}名`,
-    `${mlabel(fy[0])}〜${mlabel(curMonth)}の時間外（残業＋所定休日。法定休日は含まない）の累計。対象月に在籍している人。行をクリックすると個人詳細を開きます。`,
+    `${mlabel(fy[0])}〜${mlabel(curMonth)}の時間外（残業＋所定休日。法定休日は含まない）の累計。対象月に在籍している人。`,
     `<th class="r">従業員番号</th><th>氏名</th><th>組織</th><th class="r">年度累計</th><th class="r">${conf.year}hまで</th><th>${conf.year}hを超えた月</th><th class="r">${conf.spYear}hまでの残り</th><th class="r">${conf.month}h超回数</th>`,body,8);
 }
 // 外国人＝従業員番号5000番以降、日本人＝それ以外
@@ -884,13 +953,13 @@ function drawTop(){
     segs.forEach((z,j)=>{const w=Math.max(z[0]/xmax*iw-(j<segs.length-1?2:0),1);s+=j===segs.length-1?`<path d="${roundRight(x,y,w,bh,3)}" fill="${z[1]}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${bh}" fill="${z[1]}"/>`;x+=w+2});
     s+=`<text x="${ml-8}" y="${y+bh-2}" font-size="11" fill="var(--ink)" text-anchor="end">${esc(trunc(r.name,10))}</text>`;
     s+=`<text x="${X(r.T)+6}" y="${y+bh-2}" font-size="11" fill="var(--ink-2)" class="num">${hm(r.T)}</text>`;
-    s+=`<rect x="0" y="${y-3}" width="${W}" height="${rowH}" fill="transparent" data-i="${i}" style="cursor:pointer"/>`;
+    s+=`<rect x="0" y="${y-3}" width="${W}" height="${rowH}" fill="transparent" data-i="${i}"/>`;
   });
   [[conf.month,conf.month+'h'],[conf.avg,conf.avg+'h'],[conf.spMonth,'上限'+conf.spMonth+'h']].forEach(([v,l])=>{if(v*60<=xmax){const x=X(v*60);s+=`<line x1="${x}" x2="${x}" y1="${mt-4}" y2="${H-24}" stroke="var(--ink-2)" stroke-dasharray="4 3"/><text x="${x}" y="${mt-6}" font-size="10" fill="var(--ink-2)" text-anchor="middle">${l}</text>`}});
   s+='</svg>';
   $('#top').innerHTML=s;
   $('#topLegend').innerHTML=`<span><i style="background:var(--s1)"></i>残業</span>${conf.inclShotei?'<span><i style="background:var(--s2)"></i>所定休日労働</span>':''}${showHok?'<span><i style="background:var(--s3)"></i>法定休日労働</span>':''}`;
-  bindTips($('#top'),el=>{const r=top[+el.dataset.i];return `<b>${esc(r.name)}</b>（${esc(r.no)}）<div class="small">${esc(r.org)}</div><div class="row"><span>残業</span><span class="num">${hm(r.ot)}</span></div><div class="row"><span>所定休日労働</span><span class="num">${hm(r.shk)}</span></div>${showHok?`<div class="row"><span>法定休日労働</span><span class="num">${hm(r.hok)}</span></div>`:''}<div class="row"><b>時間外＋休日</b><b class="num">${hm(r.T)}</b></div>`},el=>openDetail(top[+el.dataset.i].no));
+  bindTips($('#top'),el=>{const r=top[+el.dataset.i];return `<b>${esc(r.name)}</b>（${esc(r.no)}）<div class="small">${esc(r.org)}</div><div class="row"><span>残業</span><span class="num">${hm(r.ot)}</span></div><div class="row"><span>所定休日労働</span><span class="num">${hm(r.shk)}</span></div>${showHok?`<div class="row"><span>法定休日労働</span><span class="num">${hm(r.hok)}</span></div>`:''}<div class="row"><b>時間外＋休日</b><b class="num">${hm(r.T)}</b></div>`});
 }
 const COLS=[
   {k:'lvl',t:'判定',f:r=>badge(r.lvl)},
@@ -914,7 +983,7 @@ function colsNow(){return COLS.filter(c=>!c.cond||c.cond()).map(c=>c.k==='remain
 function tableHTML(rows,id){
   const st=sortState[id];
   let s='<table><thead><tr>'+colsNow().map(c=>`<th class="${c.r?'r':''}" data-sort="${c.nosort?'':c.k}" data-tbl="${id}">${c.t}${st&&st.k===c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>';
-  s+=rows.map(r=>`<tr class="click" data-no="${esc(r.no)}">`+colsNow().map(c=>`<td class="${c.r?'r num':''}">${c.f(r)}</td>`).join('')+'</tr>').join('');
+  s+=rows.map(r=>`<tr>`+colsNow().map(c=>`<td class="${c.r?'r num':''}">${c.f(r)}</td>`).join('')+'</tr>').join('');
   return s+'</tbody></table>';
 }
 function sortRows(rows,st){
@@ -975,7 +1044,7 @@ function annualHTML(rows){
   s+=fy.map((m,i)=>th('m'+i,(+m.slice(5))+'月度',m===curMonth?'class="cur"':'')).join('');
   s+=th('tot','合計')+'<th>残り</th>'+th('cnt','超過回数')+'</tr></thead><tbody>';
   s+=rows.map(r=>{const d=data.get(r.no);const rem=conf.spYear*60-d.tot;
-    return `<tr ${r.retired?'class="ret"':`class="click" data-no="${esc(r.no)}"`}><td class="fc">${r.retired?'<span class="badge b-none">在籍なし</span>':face(r)}</td><td class="r num">${esc(r.no)}</td><td title="${esc(r.name)}（${esc(r.org)}）">${esc(r.name)}</td>`+
+    return `<tr ${r.retired?'class="ret"':''}><td class="fc">${r.retired?'<span class="badge b-none">在籍なし</span>':face(r)}</td><td class="r num">${esc(r.no)}</td><td title="${esc(r.name)}（${esc(r.org)}）">${esc(r.name)}</td>`+
     d.cells.map(v=>v==null?'<td class="m"></td>':v==='x'?'<td class="m x"></td>':`<td class="m num ${cellCls(v)}">${hm2(v)}</td>`).join('')+
     `<td class="r num"><b>${hm2(d.tot)}</b></td><td class="r num ${rem<0?'neg':''}">${rem<0?'-':''}${hm2(Math.abs(rem))}</td><td class="r num ${r.cnt45>0?'cnt':''}">${r.cnt45} / ${conf.spCount}回</td></tr>`}).join('');
   return s+'</tbody></table>';
@@ -1027,62 +1096,6 @@ function renderLoadInfo(months){
   el.innerHTML=parts.join('　／　')+(gaps.length?`<div><div class="gap">⚠ 登録されていない日があります：${esc(gaps.join('、'))}</div></div>`:'');
 }
 
-// ---------- detail ----------
-async function openDetail(no){
-  const r=results.find(x=>x.no===no); if(!r) return;
-  const e0=store.months[curMonth].emps[no];
-  if(!e0.days){busy(true,'明細を取得中…');try{e0.days=await api('getDetail',token,no,curMonth)}catch(e){busy(false);if(e.message!=='SESSION_EXPIRED')toast(e.message);return}busy(false)}
-  r.days=e0.days;
-  const [Y,Mo]=curMonth.split('-').map(Number), last=new Date(Y,Mo,0).getDate();
-  const byDay={}; r.days.forEach(d=>byDay[d[0]]=d);
-  let cum=0; const pts=[];
-  for(let d=1;d<=last;d++){const x=byDay[d];if(x) cum+=x[4]+(conf.inclShotei?x[5]:0);pts.push([d,cum])}
-  const W=900,H=220,ml=44,mr=20,mt=14,mb=28,iw=W-ml-mr,ih=H-mt-mb;
-  const ymax=niceMax(Math.max(cum,conf.month*60)/60*1.05)*60;
-  const X=d=>ml+(d-1)/(last-1)*iw, Yv=v=>mt+ih-v/ymax*ih;
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="時間外労働の日次累計">`;
-  ticks(ymax/60).forEach(t=>{const y=Yv(t*60);s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${ml-6}" y="${y+4}" font-size="11" fill="var(--muted)" text-anchor="end">${t}h</text>`});
-  for(let d=1;d<=last;d++){const dw=new Date(Y,Mo-1,d).getDay();if(d===1||d%5===0)s+=`<text x="${X(d)}" y="${H-8}" font-size="10" fill="var(--muted)" text-anchor="middle">${d}日</text>`;if(dw===0||dw===6)s+=`<rect x="${X(d)-iw/(last-1)/2}" y="${mt}" width="${iw/(last-1)}" height="${ih}" fill="var(--surface-2)" opacity=".6"/>`}
-  [[conf.warn,'注意'+conf.warn+'h'],[conf.month,'超過'+conf.month+'h'],[conf.avg,'超過'+conf.avg+'h'],[conf.spMonth,'上限'+conf.spMonth+'h']].forEach(([v,l])=>{if(v*60<=ymax){const y=Yv(v*60);s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--ink-2)" stroke-dasharray="4 3"/><text x="${ml+6}" y="${v===conf.warn?y+12:y-4}" font-size="10" fill="var(--ink-2)">${l}</text>`}});
-  s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Yv(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
-  s+=`<circle cx="${X(last)}" cy="${Yv(cum)}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/><text x="${X(last)-8}" y="${Yv(cum)-8}" font-size="12" fill="var(--ink)" text-anchor="end" class="num">${hm(cum)}</text>`;
-  s+=`<line id="xh" x1="0" x2="0" y1="${mt}" y2="${mt+ih}" stroke="var(--muted)" visibility="hidden"/><rect x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent" id="hov"/></svg>`;
-  // monthly trend
-  const mk=Object.keys(store.months).sort().filter(m=>m<=curMonth).slice(-12);
-  let trend='';
-  if(mk.length>1){
-    const vals=mk.map(m=>{const e=store.months[m].emps[no];return e?Hof(e)+e.hok:0});
-    const tW=900,tH=180,tml=44,tmt=14,tmb=26,tiw=tW-tml-20,tih=tH-tmt-tmb,tmax=niceMax(Math.max(...vals,conf.month*60)/60)*60,bw=tiw/mk.length;
-    trend=`<h3 style="font-size:14px;margin:18px 0 4px">月別推移（時間外＋休日）</h3><svg viewBox="0 0 ${tW} ${tH}" width="100%">`;
-    ticks(tmax/60).forEach(t=>{const y=tmt+tih-t*60/tmax*tih;trend+=`<line x1="${tml}" x2="${tW-20}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${tml-6}" y="${y+4}" font-size="11" fill="var(--muted)" text-anchor="end">${t}h</text>`});
-    vals.forEach((v,i)=>{const h=v/tmax*tih,x=tml+i*bw+bw*.2,w=bw*.6;if(v>0)trend+=`<path d="${roundTop(x,tmt+tih-h,w,h,3)}" fill="var(--s1)"/>`;trend+=`<text x="${x+w/2}" y="${tmt+tih-h-4}" font-size="10" fill="var(--ink-2)" text-anchor="middle" class="num">${hm(v)}</text><text x="${x+w/2}" y="${tH-8}" font-size="11" fill="var(--muted)" text-anchor="middle">${mshort(mk[i])}</text>`});
-    const y45=tmt+tih-conf.month*60/tmax*tih; trend+=`<line x1="${tml}" x2="${tW-20}" y1="${y45}" y2="${y45}" stroke="var(--ink-2)" stroke-dasharray="4 3"/></svg>`;
-  }
-  const avgTxt=Object.keys(r.avgs).length?Object.entries(r.avgs).map(([k,v])=>`${k}か月 ${hm(v)}`).join('　'):'前月以前のデータが必要です';
-  const dayRows=r.days.slice().sort((a,b)=>a[0]-b[0]).map(d=>{const dw='日月火水木金土'[new Date(Y,Mo-1,d[0]).getDay()];return `<tr><td class="num">${Mo}/${d[0]}（${dw}）</td><td>${esc(d[1])}</td><td class="num">${esc(fmtT(d[2]))}〜${esc(fmtT(d[3]))}</td><td class="r num">${hm(d[4])}</td><td class="r num">${hm(d[5])}</td>${showHok?`<td class="r num">${hm(d[6])}</td>`:''}<td class="r num">${hm(d[7])}</td><td class="small">${esc(d[8])}</td></tr>`}).join('');
-  showModal(`<div class="mhead"><div><h2>${esc(r.name)} <span class="small">（${esc(r.no)}）</span></h2><div class="small">${esc(r.org)}　/　${esc(r.kbn)}　/　${mlabel(curMonth)}</div></div><div class="spacer"></div>${badge(r.lvl)}<button id="mclose">閉じる</button></div>
-  ${r.reasons.length?`<div class="alert" style="border-left-color:${LVL[r.lvl].col}">${esc(r.reasons.join(' / '))}</div>`:''}
-  <div class="kpis">
-    <div class="kpi"><div class="label">時間外計</div><div class="value num">${hm(r.H)}</div><div class="foot">残業 ${hm(r.ot)} ＋ 所定休日 ${hm(conf.inclShotei?r.shk:0)}</div></div>
-    <div class="kpi"><div class="label">時間外＋休日</div><div class="value num">${hm(r.T)}</div><div class="foot">上限 ${conf.spMonth}h未満</div></div>
-    <div class="kpi"><div class="label">${conf.month}hまでの残り</div><div class="value num" style="${r.remain<0?'color:var(--critical)':''}">${r.remain<0?'超過 ':''}${hm(Math.abs(r.remain))}</div><div class="foot">年度 ${r.cnt45}/${conf.spCount}回 適用</div></div>
-    <div class="kpi"><div class="label">年度累計（時間外）</div><div class="value num">${hm(r.yearH)}</div><div class="foot">原則${conf.year}h / 特別${conf.spYear}h</div></div>
-  </div>
-  <div class="small">2〜6か月平均（時間外＋休日）：${avgTxt}</div>
-  <h3 style="font-size:14px;margin:14px 0 4px">日次累計（時間外）</h3><div id="dchart">${s}</div>
-  ${trend}
-  <h3 style="font-size:14px;margin:18px 0 6px">時間外・休日労働のあった日</h3>
-  <div class="tablewrap" style="max-height:340px"><table><thead><tr><th>日付</th><th>勤務状況</th><th>実績</th><th class="r">残業</th><th class="r">所定休日</th>${showHok?'<th class="r">法定休日</th>':''}<th class="r">深夜</th><th>理由</th></tr></thead><tbody>${dayRows||'<tr><td colspan="8" class="empty">なし</td></tr>'}</tbody></table></div>`);
-  $('#mclose').onclick=()=>$('#modalBg').style.display='none';
-  const svg=$('#dchart svg'),hov=$('#hov'),xh=$('#xh');
-  hov.addEventListener('mousemove',ev=>{
-    const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
-    const d=Math.max(1,Math.min(last,Math.round((p.x-ml)/iw*(last-1))+1));
-    xh.setAttribute('x1',X(d));xh.setAttribute('x2',X(d));xh.setAttribute('visibility','visible');
-    const x=byDay[d];showTip(ev,`<b>${Mo}/${d}</b><div class="row"><span>累計</span><span class="num">${hm(pts[d-1][1])}</span></div>${x?`<div class="row"><span>当日 残業</span><span class="num">${hm(x[4])}</span></div><div class="row"><span>当日 休日労働</span><span class="num">${hm(x[5]+x[6])}</span></div><div class="small">${esc(x[1])}</div>`:''}`);
-  });
-  hov.addEventListener('mouseleave',()=>{xh.setAttribute('visibility','hidden');hideTip()});
-}
 let modalLocked=false;
 function showModal(html,locked){modalLocked=!!locked;$('#modal').innerHTML=html;$('#modalBg').style.display='flex';$('#modalBg').scrollTop=0}
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'&&!modalLocked)e.currentTarget.style.display='none'});
@@ -1125,10 +1138,9 @@ $('#monthSel').onchange=e=>{curMonth=e.target.value;render()};
 function stepMonth(d){const ms=Object.keys(store.months).sort();const i=ms.indexOf(curMonth)+d;if(i>=0&&i<ms.length){curMonth=ms[i];render()}}
 $('#mPrev').onclick=()=>stepMonth(-1);$('#mNext').onclick=()=>stepMonth(1);
 try{new ResizeObserver(()=>document.documentElement.style.setProperty('--hdr',$('header').offsetHeight+'px')).observe($('header'))}catch(e){}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{curTab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='v-'+curTab))});
-document.addEventListener('click',e=>{
-  const tr=e.target.closest('tr[data-no]');if(tr)openDetail(tr.dataset.no);
-});
+document.querySelectorAll('#app .tabs button[data-tab]').forEach(b=>b.onclick=()=>{curTab=b.dataset.tab;document.querySelectorAll('#app .tabs button[data-tab]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='v-'+curTab));renderWeeklyVisible()});
+let gTab='annual';
+document.querySelectorAll('#gTabs button').forEach(b=>b.onclick=()=>{gTab=b.dataset.gtab;document.querySelectorAll('#gTabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.gview').forEach(v=>v.classList.toggle('hidden',v.id!=='g-'+gTab));renderWeeklyVisible()});
 // settings
 const startSel=$('#cfStart');startSel.innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}月</option>`).join('');
 const F={cfStart:'start',cfInclShotei:'inclShotei',cfExclYakuin:'exclYakuin',cfExclNos:'exclNos',cfWarn:'warn',cfMonth:'month',cfYear:'year',cfSpMonth:'spMonth',cfSpYear:'spYear',cfSpCount:'spCount',cfAvg:'avg'};
@@ -1172,16 +1184,171 @@ function renderGenba(){
     <b>表の数字</b>：月ごとの「残業時間＋休日労働時間」です。<b>残り</b>：年間の上限（${conf.spYear}時間）までの残り時間。<b>超過回数</b>：月${conf.month}時間を超えた月の数（年${conf.spCount}回まで。1回以上で赤字）。灰色の月は在籍していない月（退職など）です。<br>
     ${badge(0)} ${conf.warn}時間以下　${badge(1)} ${conf.warn}時間超　${badge(2)} ${conf.month}時間超（特別条項の適用）　${badge(3)} ${conf.avg}時間超、または上限に抵触（月${conf.spMonth}時間以上、2〜6か月平均${conf.avg}時間超、年${conf.spYear}時間超、${conf.month}時間超が年${conf.spCount + 1}回以上）`;
 }
-$('#gOrg').onchange=e=>{gOrg=e.target.value;lsSet('kyotei36_genba_org',gOrg);renderGenba()};
+$('#gOrg').onchange=e=>{gOrg=e.target.value;lsSet('kyotei36_genba_org',gOrg);renderGenba();renderWeeklyVisible()};
 ['#aOrg','#aLvl'].forEach(x=>$(x).addEventListener('change',renderAnnualAdmin));
 document.addEventListener('click',e=>{const th=e.target.closest('th[data-asort]');if(!th)return;const k=th.dataset.asort;
   if(annSort.k===k)annSort.d*=-1;else annSort={k,d:['org','no','name'].includes(k)?1:-1};renderAnnualAdmin();renderGenba()});
+
+// ---------- 週次（土曜起算・金曜締め） ----------
+// 日別データは、週次タブを開いたときにだけ月単位で取得し、取得後はこの画面を閉じるまで使い回す
+let dayCache={}, dayLoading={}, monthDaysUnsupported=false;
+const dayCached=(m,nos)=>{const C=dayCache[m];return !!C&&nos.every(no=>no in C)};
+async function loadDays(m,nos,progress){
+  while(dayLoading[m]) await dayLoading[m];
+  const M=store.months[m];if(!M)return {};
+  const C=dayCache[m]||(dayCache[m]={});
+  for(const no of nos){const e=M.emps[no];if(!(no in C)&&e&&Array.isArray(e.days))C[no]=e.days}
+  const need=nos.filter(no=>!(no in C));
+  if(!need.length)return C;
+  const job=(async()=>{
+    // ① サーバーに「月の全員分の日別データ」を返す getMonthDays があれば、1回の問い合わせで済む
+    if(!monthDaysUnsupported){
+      try{const r=await api('getMonthDays',token,m);
+        if(r&&typeof r==='object'&&!Array.isArray(r)){for(const no in r)C[no]=r[no]||[];need.forEach(no=>{if(!(no in C))C[no]=[]});return}
+        monthDaysUnsupported=true;
+      }catch(e){if(e.message==='SESSION_EXPIRED')throw e;monthDaysUnsupported=true}
+    }
+    // ② ない場合は、1人ずつ getDetail で取得（同時に6件まで）
+    let i=0,done=0;progress&&progress(0,need.length);
+    const worker=async()=>{while(i<need.length){const no=need[i++];
+      try{C[no]=await api('getDetail',token,no,m)}catch(e){if(e.message==='SESSION_EXPIRED')throw e;C[no]=null}
+      done++;progress&&progress(done,need.length)}};
+    await Promise.all(Array.from({length:Math.min(6,need.length)},worker));
+  })();
+  dayLoading[m]=job;
+  try{await job}finally{delete dayLoading[m]}
+  return C;
+}
+function hasDay(m,d){const M=store.months[m];if(!M)return false;const R=M.ranges||[];return R.length?R.some(([f,t])=>d>=f&&d<=t):d<=M.maxDay}
+const WD='日月火水木金土';
+const ymKey=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');
+// 対象月を含む週（土〜金）の一覧
+function weekGrid(mk){
+  const [Y,Mo]=mk.split('-').map(Number);
+  const first=new Date(Y,Mo-1,1),last=new Date(Y,Mo,0);
+  const cur=new Date(Y,Mo-1,1-((first.getDay()+1)%7));
+  const end=new Date(Y,Mo-1,last.getDate()+((5-last.getDay()+7)%7));
+  const weeks=[];
+  while(cur<=end){const w=[];for(let i=0;i<7;i++){const m=ymKey(cur);w.push({m,d:cur.getDate(),mo:cur.getMonth()+1,wd:cur.getDay(),inM:m===mk});cur.setDate(cur.getDate()+1)}weeks.push(w)}
+  return weeks;
+}
+const wSeq={w:0,gw:0};
+function renderWeeklyVisible(){
+  if(!curMonth||!store.months[curMonth]||!token)return;
+  if(mode==='admin'&&curTab==='weekly'){
+    const sel=$('#wOrg'),opts=orgPrefixes(),v=sel.value;
+    const d0=Math.min(...opts.map(p=>p.split(SEP).length));
+    sel.innerHTML='<option value="">すべて</option>'+opts.map(p=>{const parts=p.split(SEP);return `<option value="${esc(p)}" ${p===v?'selected':''}>${'　'.repeat(parts.length-d0)}${esc(parts[parts.length-1])}</option>`}).join('');
+    const o=sel.value;
+    renderWeekly('w',results.filter(r=>!o||inOrg(r,o)));
+  }
+  if(mode==='genba'&&gTab==='weekly') renderWeekly('gw',genbaRows());
+}
+async function renderWeekly(k,rows){
+  const seq=++wSeq[k],el=$('#'+k+'Table'),mk=curMonth,weeks=weekGrid(mk);
+  const view=$('#'+k+'View').value,sortBy=$('#'+k+'Sort').value;
+  const ms=[...new Set(weeks.flat().map(x=>x.m))].filter(m=>store.months[m]);
+  rows=rows.filter(r=>ms.some(m=>store.months[m].emps[r.no]));
+  $('#'+k+'Count').textContent=rows.length?rows.length+' 名':'';
+  if(!rows.length){el.innerHTML='<div class="empty">対象者がいません</div>';return}
+  const data={};
+  try{
+    for(const m of ms){
+      const nos=rows.filter(r=>store.months[m].emps[r.no]).map(r=>r.no);
+      const show=t=>{if(seq===wSeq[k])el.innerHTML=`<div class="wkLoad"><i class="spin"></i>${esc(t)}</div>`};
+      if(!dayCached(m,nos))show(mlabel(m)+'の日別データを読み込み中…');
+      data[m]=await loadDays(m,nos,(a,b)=>show(`${mlabel(m)}の日別データを読み込み中…（${a} / ${b}名）`));
+      if(seq!==wSeq[k])return;
+    }
+  }catch(e){if(seq===wSeq[k])el.innerHTML=e.message==='SESSION_EXPIRED'?'':`<div class="empty">日別データを読み込めませんでした：${esc(e.message)}</div>`;return}
+  if(seq!==wSeq[k])return;
+  // 行ごとの集計
+  const idx={};
+  const dayRec=(m,no,d)=>{const key=m+'|'+no;let b=idx[key];if(!b){b=idx[key]={};const arr=data[m]&&data[m][no];if(arr)arr.forEach(x=>b[x[0]]=x);if(arr===null)b.err=1}return b.err?'err':b[d]};
+  const Z=[0,0,0];
+  const built=rows.map(r=>{
+    let mTot=0;
+    const ws=weeks.map(w=>{
+      let tot=0,ot=0,shk=0,hok=0,kyu=0,partial=false;
+      const days=w.map(x=>{
+        const M=store.months[x.m];
+        if(!M||!hasDay(x.m,x.d)){partial=true;return {st:'na',x}}
+        if(!M.emps[r.no])return {st:'x',x};
+        const rec=dayRec(x.m,r.no,x.d);
+        if(rec==='err'){partial=true;return {st:'err',x}}
+        const v=rec?rec[4]+rec[5]+rec[6]:0;
+        tot+=v;if(rec){ot+=rec[4];shk+=rec[5];hok+=rec[6];if(rec[5]+rec[6]>0)kyu++}
+        if(x.inM)mTot+=v;
+        return {st:'ok',x,v,rec};
+      });
+      return {days,tot,ot,shk,hok,kyu,partial};
+    });
+    return {r,ws,mTot};
+  });
+  if(sortBy==='tot')built.sort((a,b)=>b.mTot-a.mTot||(+a.r.no||0)-(+b.r.no||0));
+  else built.sort((a,b)=>(a.r.org+'\u0001'+String(a.r.no).padStart(8,'0'))>(b.r.org+'\u0001'+String(b.r.no).padStart(8,'0'))?1:-1);
+  const md=x=>x.mo+'/'+x.d;
+  const range=w=>`${md(w[0])}(土)〜${md(w[6])}(金)`;
+  const Mo=+mk.slice(5);
+  let h='<table class="wk"><thead>';
+  if(view==='day'){
+    h+=`<tr><th rowspan="2" class="stk c1">従業員<br>番号</th><th rowspan="2" class="stk c2">従業員名</th>`+
+      weeks.map((w,i)=>`<th colspan="8" class="wh">第${i+1}週<span>${range(w)}</span></th>`).join('')+
+      `<th rowspan="2" class="mt">月計<br><span class="small">${Mo}/1〜${Mo}/${new Date(+mk.slice(0,4),Mo,0).getDate()}</span></th></tr><tr>`+
+      weeks.map(w=>w.map(x=>`<th class="dh ${x.wd===6?'sat':x.wd===0?'sun':''} ${x.inM?'':'out'}">${x.d===1||!x.inM?md(x):x.d}<br>${WD[x.wd]}</th>`).join('')+'<th class="wt">週計</th>').join('')+'</tr>';
+  }else{
+    h+=`<tr><th class="stk c1">従業員<br>番号</th><th class="stk c2">従業員名</th>`+
+      weeks.map((w,i)=>`<th class="wt">第${i+1}週 週計<br><span class="small">${range(w)}</span></th>`).join('')+
+      `<th class="mt">月計<br><span class="small">${Mo}月分</span></th></tr>`;
+  }
+  h+='</thead><tbody>';
+  h+=built.map((b,ri)=>{
+    const r=b.r;
+    let s=`<tr ${r.retired?'class="ret"':''}><td class="stk c1 num">${esc(r.no)}</td><td class="stk c2" title="${esc(r.name)}（${esc(r.org)}）">${esc(r.name)}<span>${esc(r.org)}</span></td>`;
+    b.ws.forEach((w,wi)=>{
+      if(view==='day') w.days.forEach((c,di)=>{
+        const out=c.x.inM?'':' out';
+        if(c.st==='na')s+=`<td class="d na${out}" data-t="d" data-p="${ri},${wi},${di}"></td>`;
+        else if(c.st==='x')s+=`<td class="d x${out}" data-t="d" data-p="${ri},${wi},${di}"></td>`;
+        else if(c.st==='err')s+=`<td class="d na${out}" data-t="d" data-p="${ri},${wi},${di}">?</td>`;
+        else s+=`<td class="d num${c.rec&&c.rec[5]+c.rec[6]>0?' hol':''}${out}" data-t="d" data-p="${ri},${wi},${di}">${c.v>0?hm(c.v):''}</td>`;
+      });
+      s+=`<td class="wt num${w.tot?'':' z'}" data-t="w" data-p="${ri},${wi}">${hm(w.tot)}${w.partial?'<sup>※</sup>':''}</td>`;
+    });
+    return s+`<td class="mt num">${hm(b.mTot)}</td></tr>`;
+  }).join('');
+  el.innerHTML=h+'</tbody></table>';
+  // マウスを重ねたときの内訳（表全体で1つのイベントにまとめて軽くする）
+  const tbl=el.querySelector('table');
+  tbl.addEventListener('mousemove',ev=>{
+    const td=ev.target.closest('td[data-t]');if(!td){hideTip();return}
+    const [ri,wi,di]=td.dataset.p.split(',').map(Number),b=built[ri],w=b.ws[wi];
+    const row=(l,v)=>`<div class="row"><span>${l}</span><span class="num">${v}</span></div>`;
+    let t=`<b>${esc(b.r.name)}</b>（${esc(b.r.no)}）<br>`;
+    if(td.dataset.t==='w'){
+      t+=`<b>第${wi+1}週 週計</b> <span class="small">${range(weeks[wi])}</span>`+row('残業',hm(w.ot))+row('所定休日労働',hm(w.shk))+(showHok?row('法定休日労働',hm(w.hok)):'')+`<div class="row"><b>週計</b><b class="num">${hm(w.tot)}</b></div>`+row('休日出勤',w.kyu+'日')+(w.partial?'<div class="small" style="color:var(--warn-ink)">※ データが未登録の日を含みます</div>':'');
+    }else{
+      const c=w.days[di],x=c.x;
+      t+=`<b>${md(x)}（${WD[x.wd]}）</b>`;
+      if(c.st==='na')t+='<div class="small">データ未登録</div>';
+      else if(c.st==='x')t+='<div class="small">在籍なし</div>';
+      else if(c.st==='err')t+='<div class="small">この人の日別データを読み込めませんでした</div>';
+      else if(!c.rec)t+='<div class="small">時間外・休日労働なし</div>';
+      else{const d=c.rec;t+=`<div class="small">${esc(d[1])}　${esc(fmtT(d[2]))}〜${esc(fmtT(d[3]))}</div>`+row('残業',hm(d[4]))+row('所定休日労働',hm(d[5]))+(showHok?row('法定休日労働',hm(d[6])):'')+row('深夜',hm(d[7]))+`<div class="row"><b>残業＋休日</b><b class="num">${hm(c.v)}</b></div>`+(d[8]?`<div class="small">理由：${esc(d[8])}</div>`:'')}
+    }
+    showTip(ev,t);
+  });
+  tbl.addEventListener('mouseleave',hideTip);
+}
+['w','gw'].forEach(k=>['View','Sort'].forEach(x=>$('#'+k+x).addEventListener('change',renderWeeklyVisible)));
+$('#wOrg').addEventListener('change',renderWeeklyVisible);
 let isAdmin=false;
 async function setMode(m,local){
   if(user&&user.role!=='人事') m='genba';
   mode=m==='genba'?'genba':'admin';document.body.dataset.mode=mode;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
   $('#settingsCard').classList.add('hidden');
+  renderWeeklyVisible();
 }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 setMode('genba');
@@ -1247,3 +1414,4 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
+
