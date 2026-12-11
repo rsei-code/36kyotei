@@ -281,7 +281,10 @@ table.wk{width:max-content;font-size:12px}
 .wk .wt{background:color-mix(in srgb,var(--accent) 11%,var(--surface));font-weight:700;text-align:right;min-width:64px;border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
 .wk thead th.wt{color:var(--accent);text-align:center}
 .wk td.wt.z{color:var(--muted);font-weight:500}
-.wk td.wt sup{color:var(--warn-ink);font-size:10px}
+.wk td.wt sup,.wk td.wv sup{color:var(--warn-ink);font-size:10px}
+.wk .wv{min-width:110px;text-align:right;padding-right:14px;font-size:13px}
+.wk thead th.wv{text-align:center;font-weight:700;color:var(--ink);height:auto}
+.wk td.wv.z{color:var(--muted)}
 .wk .mt{background:var(--surface-2);font-weight:700;text-align:right;min-width:70px;border-left:2px solid var(--border)}
 .wk thead th.mt{text-align:center}
 .wk .stk{position:sticky;background:var(--surface);z-index:1}
@@ -378,7 +381,7 @@ table.wk{width:max-content;font-size:12px}
       <div class="kpis" id="gKpis"></div>
       <div class="tabs" id="gTabs" role="tablist">
         <button data-gtab="annual" class="on">年度一覧</button>
-        <button data-gtab="weekly">週次（日別）</button>
+        <button data-gtab="weekly">週次</button>
       </div>
       <div class="gview" id="g-annual"><div class="card">
         <div id="gHead"></div>
@@ -388,13 +391,12 @@ table.wk{width:max-content;font-size:12px}
       <div class="gview hidden" id="g-weekly">
       <div class="card">
         <h2>週次（土曜起算・金曜締め）</h2>
-        <p class="desc">対象月を含む週を、土曜日〜金曜日の1週間ずつ並べています。数値は日ごとの「残業＋休日労働」で、青枠の列が<b>その週（土〜金）の合計＝週計</b>です。月をまたぐ週は、前後の月のデータも含めて合計します。表は横にスクロールできます。</p>
+        <p class="desc">対象月を含む週ごとに、土曜日〜金曜日の「残業＋休日労働」の合計時間を載せています。月をまたぐ週は、前後の月の分も含めて合計します。表は横にスクロールできます。数字にマウスを重ねると内訳を表示します。</p>
         <div class="wkTools">
-          <label>表示</label><select id="gwView"><option value="day">日別＋週計</option><option value="week">週計のみ</option></select>
-          <label>並び順</label><select id="gwSort"><option value="org">組織・従業員番号順</option><option value="tot">月計の多い順</option></select>
+          <label>並び順</label><select id="gwSort"><option value="org">組織・従業員番号順</option><option value="tot">時間の多い順</option></select>
           <span class="small" id="gwCount"></span>
         </div>
-        <div class="legend"><span><i style="background:color-mix(in srgb,var(--accent) 11%,var(--surface));border:2px solid var(--accent)"></i>週計（土〜金の合計）</span><span><i style="background:var(--s2)"></i>文字がオレンジ＝休日労働を含む日</span><span><i style="background:var(--absent);border:1px solid var(--muted)"></i>在籍なし</span><span><i style="background:repeating-linear-gradient(45deg,var(--surface-2) 0 3px,var(--surface) 3px 6px);border:1px solid var(--border)"></i>データ未登録</span><span><b style="color:var(--warn-ink)">※</b> 未登録の日を含む週計</span></div>
+        <div class="legend"><span><b style="color:var(--warn-ink)">※</b> まだデータが登録されていない日を含む週（その日は0として合計）　— まだデータがない週</span></div>
         <div class="tablewrap wkWrap" id="gwTable"></div>
       </div>
       </div>
@@ -410,7 +412,6 @@ table.wk{width:max-content;font-size:12px}
     <div class="kpis" id="kpis"></div>
     <div class="tabs" role="tablist">
       <button data-tab="annual" class="on">年度一覧</button>
-      <button data-tab="weekly">週次（日別）</button>
       <button data-tab="summary">集計（全体・部署別）</button>
     </div>
 
@@ -424,20 +425,6 @@ table.wk{width:max-content;font-size:12px}
           <span class="legend annLegend" style="margin:0"></span>
         </div>
         <div class="tablewrap" id="aAnnual"></div>
-      </div>
-    </section>
-
-    <section class="view hidden" id="v-weekly">
-      <div class="card">
-        <h2>週次（土曜起算・金曜締め）</h2>
-        <p class="desc">対象月を含む週を、土曜日〜金曜日の1週間ずつ並べています。数値は日ごとの「残業＋休日労働」で、青枠の列が<b>その週（土〜金）の合計＝週計</b>です。月をまたぐ週は、前後の月のデータも含めて合計します。表は横にスクロールできます。</p>
-        <div class="wkTools"><label>組織</label><select id="wOrg"></select>
-          <label>表示</label><select id="wView"><option value="day">日別＋週計</option><option value="week">週計のみ</option></select>
-          <label>並び順</label><select id="wSort"><option value="org">組織・従業員番号順</option><option value="tot">月計の多い順</option></select>
-          <span class="small" id="wCount"></span>
-        </div>
-        <div class="legend"><span><i style="background:color-mix(in srgb,var(--accent) 11%,var(--surface));border:2px solid var(--accent)"></i>週計（土〜金の合計）</span><span><i style="background:var(--s2)"></i>文字がオレンジ＝休日労働を含む日</span><span><i style="background:var(--absent);border:1px solid var(--muted)"></i>在籍なし</span><span><i style="background:repeating-linear-gradient(45deg,var(--surface-2) 0 3px,var(--surface) 3px 6px);border:1px solid var(--border)"></i>データ未登録</span><span><b style="color:var(--warn-ink)">※</b> 未登録の日を含む週計</span></div>
-        <div class="tablewrap wkWrap" id="wTable"></div>
       </div>
     </section>
 
@@ -1232,21 +1219,14 @@ function weekGrid(mk){
   while(cur<=end){const w=[];for(let i=0;i<7;i++){const m=ymKey(cur);w.push({m,d:cur.getDate(),mo:cur.getMonth()+1,wd:cur.getDay(),inM:m===mk});cur.setDate(cur.getDate()+1)}weeks.push(w)}
   return weeks;
 }
-const wSeq={w:0,gw:0};
+const wSeq={gw:0};
 function renderWeeklyVisible(){
   if(!curMonth||!store.months[curMonth]||!token)return;
-  if(mode==='admin'&&curTab==='weekly'){
-    const sel=$('#wOrg'),opts=orgPrefixes(),v=sel.value;
-    const d0=Math.min(...opts.map(p=>p.split(SEP).length));
-    sel.innerHTML='<option value="">すべて</option>'+opts.map(p=>{const parts=p.split(SEP);return `<option value="${esc(p)}" ${p===v?'selected':''}>${'　'.repeat(parts.length-d0)}${esc(parts[parts.length-1])}</option>`}).join('');
-    const o=sel.value;
-    renderWeekly('w',results.filter(r=>!o||inOrg(r,o)));
-  }
   if(mode==='genba'&&gTab==='weekly') renderWeekly('gw',genbaRows());
 }
 async function renderWeekly(k,rows){
   const seq=++wSeq[k],el=$('#'+k+'Table'),mk=curMonth,weeks=weekGrid(mk);
-  const view=$('#'+k+'View').value,sortBy=$('#'+k+'Sort').value;
+  const sortBy=$('#'+k+'Sort').value;
   const ms=[...new Set(weeks.flat().map(x=>x.m))].filter(m=>store.months[m]);
   rows=rows.filter(r=>ms.some(m=>store.months[m].emps[r.no]));
   $('#'+k+'Count').textContent=rows.length?rows.length+' 名':'';
@@ -1283,39 +1263,20 @@ async function renderWeekly(k,rows){
       });
       return {days,tot,ot,shk,hok,kyu,partial};
     });
-    return {r,ws,mTot};
+    return {r,ws,mTot,wTot:ws.reduce((x,w)=>x+w.tot,0)};
   });
-  if(sortBy==='tot')built.sort((a,b)=>b.mTot-a.mTot||(+a.r.no||0)-(+b.r.no||0));
+  if(sortBy==='tot')built.sort((a,b)=>b.wTot-a.wTot||(+a.r.no||0)-(+b.r.no||0));
   else built.sort((a,b)=>(a.r.org+'\u0001'+String(a.r.no).padStart(8,'0'))>(b.r.org+'\u0001'+String(b.r.no).padStart(8,'0'))?1:-1);
   const md=x=>x.mo+'/'+x.d;
   const range=w=>`${md(w[0])}(土)〜${md(w[6])}(金)`;
   const Mo=+mk.slice(5);
-  let h='<table class="wk"><thead>';
-  if(view==='day'){
-    h+=`<tr><th rowspan="2" class="stk c1">従業員<br>番号</th><th rowspan="2" class="stk c2">従業員名</th>`+
-      weeks.map((w,i)=>`<th colspan="8" class="wh">第${i+1}週<span>${range(w)}</span></th>`).join('')+
-      `<th rowspan="2" class="mt">月計<br><span class="small">${Mo}/1〜${Mo}/${new Date(+mk.slice(0,4),Mo,0).getDate()}</span></th></tr><tr>`+
-      weeks.map(w=>w.map(x=>`<th class="dh ${x.wd===6?'sat':x.wd===0?'sun':''} ${x.inM?'':'out'}">${x.d===1||!x.inM?md(x):x.d}<br>${WD[x.wd]}</th>`).join('')+'<th class="wt">週計</th>').join('')+'</tr>';
-  }else{
-    h+=`<tr><th class="stk c1">従業員<br>番号</th><th class="stk c2">従業員名</th>`+
-      weeks.map((w,i)=>`<th class="wt">第${i+1}週 週計<br><span class="small">${range(w)}</span></th>`).join('')+
-      `<th class="mt">月計<br><span class="small">${Mo}月分</span></th></tr>`;
-  }
-  h+='</thead><tbody>';
+  let h=`<table class="wk"><thead><tr><th class="stk c1">従業員<br>番号</th><th class="stk c2">従業員名</th>`+
+    weeks.map(w=>`<th class="wv">${md(w[0])}〜${md(w[6])}</th>`).join('')+'</tr></thead><tbody>';
   h+=built.map((b,ri)=>{
     const r=b.r;
     let s=`<tr ${r.retired?'class="ret"':''}><td class="stk c1 num">${esc(r.no)}</td><td class="stk c2" title="${esc(r.name)}（${esc(r.org)}）">${esc(r.name)}<span>${esc(r.org)}</span></td>`;
-    b.ws.forEach((w,wi)=>{
-      if(view==='day') w.days.forEach((c,di)=>{
-        const out=c.x.inM?'':' out';
-        if(c.st==='na')s+=`<td class="d na${out}" data-t="d" data-p="${ri},${wi},${di}"></td>`;
-        else if(c.st==='x')s+=`<td class="d x${out}" data-t="d" data-p="${ri},${wi},${di}"></td>`;
-        else if(c.st==='err')s+=`<td class="d na${out}" data-t="d" data-p="${ri},${wi},${di}">?</td>`;
-        else s+=`<td class="d num${c.rec&&c.rec[5]+c.rec[6]>0?' hol':''}${out}" data-t="d" data-p="${ri},${wi},${di}">${c.v>0?hm(c.v):''}</td>`;
-      });
-      s+=`<td class="wt num${w.tot?'':' z'}" data-t="w" data-p="${ri},${wi}">${hm(w.tot)}${w.partial?'<sup>※</sup>':''}</td>`;
-    });
-    return s+`<td class="mt num">${hm(b.mTot)}</td></tr>`;
+    b.ws.forEach((w,wi)=>{const none=w.days.every(c=>c.st==='na');s+=none?`<td class="wv z">—</td>`:`<td class="wv num${w.tot?'':' z'}" data-t="w" data-p="${ri},${wi}">${hm(w.tot)}${w.partial?'<sup>※</sup>':''}</td>`});
+    return s+'</tr>';
   }).join('');
   el.innerHTML=h+'</tbody></table>';
   // マウスを重ねたときの内訳（表全体で1つのイベントにまとめて軽くする）
@@ -1326,7 +1287,7 @@ async function renderWeekly(k,rows){
     const row=(l,v)=>`<div class="row"><span>${l}</span><span class="num">${v}</span></div>`;
     let t=`<b>${esc(b.r.name)}</b>（${esc(b.r.no)}）<br>`;
     if(td.dataset.t==='w'){
-      t+=`<b>第${wi+1}週 週計</b> <span class="small">${range(weeks[wi])}</span>`+row('残業',hm(w.ot))+row('所定休日労働',hm(w.shk))+(showHok?row('法定休日労働',hm(w.hok)):'')+`<div class="row"><b>週計</b><b class="num">${hm(w.tot)}</b></div>`+row('休日出勤',w.kyu+'日')+(w.partial?'<div class="small" style="color:var(--warn-ink)">※ データが未登録の日を含みます</div>':'');
+      t+=`<b>${range(weeks[wi])}</b>`+row('残業',hm(w.ot))+row('所定休日労働',hm(w.shk))+(showHok?row('法定休日労働',hm(w.hok)):'')+`<div class="row"><b>合計</b><b class="num">${hm(w.tot)}</b></div>`+row('休日出勤',w.kyu+'日')+(w.partial?'<div class="small" style="color:var(--warn-ink)">※ データが未登録の日を含みます</div>':'');
     }else{
       const c=w.days[di],x=c.x;
       t+=`<b>${md(x)}（${WD[x.wd]}）</b>`;
@@ -1340,8 +1301,7 @@ async function renderWeekly(k,rows){
   });
   tbl.addEventListener('mouseleave',hideTip);
 }
-['w','gw'].forEach(k=>['View','Sort'].forEach(x=>$('#'+k+x).addEventListener('change',renderWeeklyVisible)));
-$('#wOrg').addEventListener('change',renderWeeklyVisible);
+$('#gwSort').addEventListener('change',renderWeeklyVisible);
 let isAdmin=false;
 async function setMode(m,local){
   if(user&&user.role!=='人事') m='genba';
@@ -1414,4 +1374,3 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
-
