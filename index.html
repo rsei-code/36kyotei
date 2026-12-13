@@ -301,12 +301,52 @@ table.wk{width:max-content;font-size:12px}
 .wk tr.ret td{color:var(--muted)}
 .wkLoad{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink-2);padding:30px}
 .wkLoad .spin{border-color:var(--grid);border-top-color:var(--accent);margin:0}
+/* 実習機構 届出 */
+.otT td.ck,.otT th.ck{width:44px;text-align:center}
+.otT input[type=checkbox]{width:17px;height:17px;accent-color:var(--critical);cursor:pointer;vertical-align:middle}
+.otT input[type=checkbox]:disabled{cursor:not-allowed;opacity:.35}
+.otT tr.hit td{background:color-mix(in srgb,var(--critical-bg) 55%,transparent)}
+.otT tr.hit.off td{background:none;color:var(--muted)}
+.otT td.sum{font-weight:700;font-size:15px}
+.otT tr.hit td.sum{color:var(--critical)}
+.otT th{cursor:default}
+#otPrint:disabled{opacity:.45;cursor:default;filter:none}
+/* 出勤簿（印刷専用。画面には出さない） */
+#printArea{display:none}
 @media print{
+  @page{size:A4 landscape;margin:6mm 8mm}
   header .actions, #loadCard, .tabs, .toolbar, #settingsCard{display:none!important}
   .view{display:block!important}
   .tablewrap{max-height:none;overflow:visible}
   body{background:#fff}
+  body.printing>*{display:none!important}
+  body.printing #printArea{display:block!important}
 }
+#printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printArea{color:#000;background:#fff;font-size:9.5pt;line-height:1.3}
+.ks{page-break-after:always;break-after:page;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;color:#000}
+.ks:last-child{page-break-after:auto;break-after:auto}
+.ks table{border-collapse:collapse;width:100%}
+.ks th,.ks td{position:static;cursor:default;background:none;color:#000;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid #555}
+.ks .top{display:flex;justify-content:space-between;font-size:9pt;margin-bottom:1.5mm}
+.ks .top b{font-size:12pt;letter-spacing:.3em;margin-right:4mm}
+.ks .hdr td{font-size:10.5pt;padding:1.3mm 3mm;border-width:1.2px}
+.ks .hdr td.ym{width:30mm;text-align:center;font-weight:700}
+.ks .hdr span{font-size:8pt;color:#444;margin-right:2mm}
+.ks .sum{display:grid;grid-template-columns:1fr 1.45fr;gap:3mm;margin:2mm 0}
+.ks .sum th,.ks .sum td{font-size:9pt;padding:0 2mm;height:5mm;line-height:1.1}
+.ks .sum thead th{text-align:center;background:#e6e6e6;font-weight:700}
+.ks .sum tbody th{text-align:left;font-weight:400;background:#f3f3f3;width:22%}
+.ks .sum td{text-align:right;width:14%}
+.ks table.dl{table-layout:fixed}
+.ks .dl th,.ks .dl td{padding:0 2mm;height:var(--rh);font-size:9.3pt;text-align:right;line-height:1.1}
+.ks .dl thead th{text-align:center;background:#e6e6e6;font-weight:700;font-size:8.8pt;height:8mm;line-height:1.15;white-space:normal}
+.ks .dl td.c{text-align:center}
+.ks .dl tr.hol td{background:#f3f3f3}
+.ks .dl td.z{color:#aaa}
+.ks .dl .b{font-weight:700}
+.ks .dl tfoot td{font-weight:700;background:#e6e6e6;border-top:1.5px solid #000}
+.ks .ft{font-size:8pt;margin-top:1.5mm;display:flex;justify-content:space-between}
 </style>
 </head>
 <body>
@@ -416,7 +456,7 @@ table.wk{width:max-content;font-size:12px}
     <div class="kpis" id="kpis"></div>
     <div class="tabs" role="tablist">
       <button data-tab="annual" class="on">月次</button>
-      <button data-tab="summary">集計（全体・部署別）</button>
+      <button data-tab="otit">OTIT届出用</button>
     </div>
 
     <section class="view" id="v-annual">
@@ -434,25 +474,18 @@ table.wk{width:max-content;font-size:12px}
       </div>
     </section>
 
-    <section class="view hidden" id="v-summary">
+    <section class="view hidden" id="v-otit">
       <div class="card">
-        <h2>部署別</h2>
-        <p class="desc">数値は残業＋休日労働。「1人あたり平均」は在籍者1人あたり、「部署合計」は部署全員の合計です。年間累計の1人あたり平均は、各月の1人あたり平均を合計した値です（退職者もその月まで含みます）。右側の人数は、対象月にその判定になった人数です。「休日出勤 延べ日数」は、対象月に休日出勤した日数の部署全員分の合計です（例：2人が2日ずつなら4日）。</p>
-        <div class="tablewrap" id="orgTable" style="max-height:none"></div>
-      </div>
-      <div class="grid2">
-        <div class="card">
-          <h2>対象月の分布</h2>
-          <p class="desc">5時間刻みの人数。色は判定区分。</p>
-          <div class="legend" id="histLegend"></div>
-          <div id="hist"></div>
+        <h2>外国人技能実習機構への届出</h2>
+        <p class="desc">従業員番号5000番以降の人を表示します。対象月の時間外が<b class="otM">45</b>時間を超えた人には自動でチェックが付きます。チェックは外せますが、超えていない人には付けられません。チェックした人の出勤簿を1人1ページでまとめて出力します。</p>
+        <div class="toolbar">
+          <label><input type="checkbox" id="otOnly"> 超えた人だけ表示</label>
+          <span class="small" id="otCount"></span>
+          <span class="spacer"></span>
+          <button class="primary" id="otPrint">出勤簿を出力</button>
         </div>
-        <div class="card">
-          <h2>対象月の上位20名</h2>
-          <p class="desc">点線は原則上限と特別条項の上限。棒にマウスを重ねると内訳を表示。</p>
-          <div class="legend" id="topLegend"></div>
-          <div id="top"></div>
-        </div>
+        <p class="small" style="margin:-4px 0 10px">印刷画面が開いたら、送信先で「PDFに保存」を選んでください。ファイル名は「<span id="otFile"></span>」になります。</p>
+        <div class="tablewrap" id="otTable" style="max-height:none"></div>
       </div>
     </section>
 
@@ -497,6 +530,7 @@ table.wk{width:max-content;font-size:12px}
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
+<div id="printArea"></div>
 
 <script>
 (function(){
@@ -626,7 +660,9 @@ function ingest(text,fileName,target){
     if(g(r,'勤務状況')!=='不在籍') e.present++;
     e.ot+=ot;e.shk+=shk;e.hok+=hok;e.hol+=hol;e.night+=night;e.work+=work;
     if(hol>0) e.kyushutsu++; if(hok>0) e.hoteiDays++;
-    if(ot+hol+night>0) e.days.push([day,g(r,'勤務状況'),g(r,'実績(出)'),g(r,'実績(退)'),ot,shk,hok,night,g(r,'理由')]);
+    // 日別：[日,勤務状況,出,退,残業,所定休日,法定休日,深夜,理由,所定内,遅刻早退]
+    // 外国人（5000番以降）は出勤簿を作るため、時間外のない日も全日分を保存する
+    if(ot+hol+night>0||isForeign(no)) e.days.push([day,g(r,'勤務状況'),g(r,'実績(出)'),g(r,'実績(退)'),ot,shk,hok,night,g(r,'理由'),num(r,'所定内労働時間'),num(r,'遅刻早退時間')]);
   }
   const keys=Object.keys(byMonth);
   if(!keys.length) throw new Error('日付を含む行がありません');
@@ -770,7 +806,7 @@ function render(){
   $('#mPrev').disabled=months.indexOf(curMonth)<=0;$('#mNext').disabled=months.indexOf(curMonth)>=months.length-1;
   lvCache={};results=lvCache[curMonth]=compute(curMonth);curRes=results.filter(r=>!r.retired);
   showHok=results.some(r=>r.hok>0);
-  renderAlerts();renderSummary();renderOrg();renderAnnualAdmin();renderGenba();renderDataInfo();
+  renderAlerts();renderSummary();renderOtit();renderAnnualAdmin();renderGenba();renderDataInfo();
   renderWeeklyVisible();
 }
 function renderAlerts(){
@@ -881,7 +917,6 @@ function renderSummary(){
     ${avgBox('全社平均',a)}${avgBox('日本人平均',aggT((e,no)=>!isForeign(no)))}${avgBox('外国人平均',aggT((e,no)=>isForeign(no)))}
     ${spCountBox(curRes,'admin')}`;
   bindSpTips($('#kpis'),'admin');bindLvBoxes($('#kpis'),'admin');
-  drawHist(); drawTop();
 }
 // 特別条項（月45h超）の発動回数ごとの人数（協定年度の起算月〜対象月、在籍者）
 const spGroupsBy={};
@@ -905,54 +940,6 @@ function bindSpTips(root,key){const spGroups=spGroupsBy[key]||[];
     el.addEventListener('mousemove',ev=>showTip(ev,`<b>年度で${g.t}発動：${g.rs.length}名</b>${g.rs.length?'<div class="small" style="margin-top:4px">'+g.rs.slice(0,15).map(r=>esc(r.name)).join('、')+(g.rs.length>15?' ほか':'')+'</div>':''}`));
     el.addEventListener('mouseleave',hideTip);
   });
-}
-function lvlOfH(h){ // for histogram bin color by lower edge
-  if(h>conf.avg*60) return 3; if(h>conf.month*60) return 2; if(h>conf.warn*60) return 1; return 0;
-}
-function drawHist(){
-  const step=5*60, maxH=Math.max(...curRes.map(r=>r.H),0);
-  const nb=Math.max(Math.ceil((maxH+1)/step),Math.ceil((conf.month*60+step)/step));
-  const bins=Array.from({length:nb},(_,i)=>({lo:i*step,hi:(i+1)*step,n:0,names:[]}));
-  curRes.forEach(r=>{const i=Math.min(nb-1,r.H<=0?0:Math.ceil(r.H/step)-1);bins[i].n++;if(bins[i].names.length<8)bins[i].names.push(r.name)});
-  const W=620,H=260,ml=40,mr=10,mt=10,mb=36,iw=W-ml-mr,ih=H-mt-mb;
-  const ymax=niceMax(Math.max(...bins.map(b=>b.n),1)); const bw=iw/nb;
-  const cols=['var(--good)','var(--warning)','var(--critical)','var(--over)'];
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="時間外労働の分布">`;
-  ticks(ymax).forEach(t=>{const y=mt+ih-t/ymax*ih;s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${ml-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${t}</text>`});
-  bins.forEach((b,i)=>{
-    const x=ml+i*bw, h=b.n/ymax*ih, y=mt+ih-h; const L=lvlOfH(b.lo+1);
-    if(b.n>0) s+=`<path d="${roundTop(x+1,y,bw-2,h,3)}" fill="${cols[L]}"/>`;
-    s+=`<rect x="${x}" y="${mt}" width="${bw}" height="${ih}" fill="transparent" data-tip="hist" data-i="${i}"/>`;
-    if(i%2===0) s+=`<text x="${x}" y="${H-mb+14}" font-size="10" fill="var(--muted)" text-anchor="middle">${b.lo/60}</text>`;
-  });
-  s+=`<line x1="${ml}" x2="${W-mr}" y1="${mt+ih}" y2="${mt+ih}" stroke="var(--muted)"/>`;
-  s+=`<text x="${ml+iw/2}" y="${H-4}" font-size="11" fill="var(--ink-2)" text-anchor="middle">時間外労働（時間）</text>`;
-  s+=`<text x="12" y="${mt+ih/2}" font-size="11" fill="var(--ink-2)" text-anchor="middle" transform="rotate(-90 12 ${mt+ih/2})">人数</text></svg>`;
-  $('#hist').innerHTML=s;
-  $('#histLegend').innerHTML=[`<span><i style="background:var(--good)"></i>正常（${conf.warn}h以下）</span>`,`<span><i style="background:var(--warning)"></i>注意（${conf.warn}h超）</span>`,`<span><i style="background:var(--critical)"></i>超過（${conf.month}h超）</span>`,`<span><i style="background:var(--over)"></i>超過（${conf.avg}h超）</span>`].join('');
-  bindTips($('#hist'),el=>{const b=bins[+el.dataset.i];return `<b>${b.lo/60}超〜${b.hi/60}時間以下</b><div class="row"><span>人数</span><span class="num">${b.n}名</span></div>${b.names.length?'<div class="small" style="margin-top:4px">'+b.names.map(esc).join('、')+(b.n>b.names.length?' ほか':'')+'</div>':''}`});
-}
-function drawTop(){
-  const top=curRes.slice().sort((a,b)=>b.T-a.T).slice(0,20).filter(r=>r.T>0);
-  if(!top.length){$('#top').innerHTML='<div class="empty">データなし</div>';$('#topLegend').innerHTML='';return}
-  const rowH=22,ml=150,mr=56,mt=18,W=620,H=mt+top.length*rowH+24,iw=W-ml-mr;
-  const xmax=niceMax(Math.max(top[0].T,conf.spMonth*60)/60)*60;
-  const X=v=>ml+v/xmax*iw;
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="時間外＋休日 上位20名">`;
-  ticks(xmax/60).forEach(t=>{const x=X(t*60);s+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-24}" stroke="var(--grid)"/><text x="${x}" y="${H-8}" font-size="10" fill="var(--muted)" text-anchor="middle">${t}h</text>`});
-  top.forEach((r,i)=>{
-    const y=mt+i*rowH+4,bh=rowH-8; let x=ml;
-    const segs=[[r.ot,'var(--s1)'],[conf.inclShotei?r.shk:0,'var(--s2)'],[r.hok,'var(--s3)']].filter(z=>z[0]>0);
-    segs.forEach((z,j)=>{const w=Math.max(z[0]/xmax*iw-(j<segs.length-1?2:0),1);s+=j===segs.length-1?`<path d="${roundRight(x,y,w,bh,3)}" fill="${z[1]}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${bh}" fill="${z[1]}"/>`;x+=w+2});
-    s+=`<text x="${ml-8}" y="${y+bh-2}" font-size="11" fill="var(--ink)" text-anchor="end">${esc(trunc(r.name,10))}</text>`;
-    s+=`<text x="${X(r.T)+6}" y="${y+bh-2}" font-size="11" fill="var(--ink-2)" class="num">${hm(r.T)}</text>`;
-    s+=`<rect x="0" y="${y-3}" width="${W}" height="${rowH}" fill="transparent" data-i="${i}"/>`;
-  });
-  [[conf.month,conf.month+'h'],[conf.avg,conf.avg+'h'],[conf.spMonth,'上限'+conf.spMonth+'h']].forEach(([v,l])=>{if(v*60<=xmax){const x=X(v*60);s+=`<line x1="${x}" x2="${x}" y1="${mt-4}" y2="${H-24}" stroke="var(--ink-2)" stroke-dasharray="4 3"/><text x="${x}" y="${mt-6}" font-size="10" fill="var(--ink-2)" text-anchor="middle">${l}</text>`}});
-  s+='</svg>';
-  $('#top').innerHTML=s;
-  $('#topLegend').innerHTML=`<span><i style="background:var(--s1)"></i>残業</span>${conf.inclShotei?'<span><i style="background:var(--s2)"></i>所定休日労働</span>':''}${showHok?'<span><i style="background:var(--s3)"></i>法定休日労働</span>':''}`;
-  bindTips($('#top'),el=>{const r=top[+el.dataset.i];return `<b>${esc(r.name)}</b>（${esc(r.no)}）<div class="small">${esc(r.org)}</div><div class="row"><span>残業</span><span class="num">${hm(r.ot)}</span></div><div class="row"><span>所定休日労働</span><span class="num">${hm(r.shk)}</span></div>${showHok?`<div class="row"><span>法定休日労働</span><span class="num">${hm(r.hok)}</span></div>`:''}<div class="row"><b>時間外＋休日</b><b class="num">${hm(r.T)}</b></div>`});
 }
 const COLS=[
   {k:'lvl',t:'判定',f:r=>badge(r.lvl)},
@@ -997,23 +984,113 @@ function renderList(){
   $('#listCount').textContent=rows.length+' 名';
   $('#listTable').innerHTML=rows.length?tableHTML(rows,'list'):'<div class="empty">該当なし</div>';
 }
-function orgAgg(){
-  const fy=fyMonths(curMonth), upto=fy.slice(0,fy.indexOf(curMonth)+1);
-  const orgs=new Set();
-  upto.forEach(m=>{const M=store.months[m];if(M)for(const no in M.emps){const e=M.emps[no];if(!excluded(no,e))orgs.add(e.org)}});
-  return [...orgs].map(org=>{
-    const a=aggT(e=>e.org===org), rs=curRes.filter(r=>r.org===org);
-    return {org,n:rs.length,a,w1:rs.filter(r=>boxOf(r)===1).length,o45:rs.filter(r=>boxOf(r)===2).length,o80:rs.filter(r=>boxOf(r)===3).length,kyu:rs.reduce((x,r)=>x+r.kyushutsu,0)};
-  }).sort((x,y)=>y.a.mAvg-x.a.mAvg);
+// ---------- 実習機構 届出（従業員番号5000番以降・月45h超にチェック → 出勤簿を出力） ----------
+// チェックを外した人は月ごとにこのブラウザに覚えておく
+const otitOff={};
+function otOff(m){return otitOff[m]||(otitOff[m]=new Set(lsGet('k36_otit_off_'+m)||[]))}
+const otHit=r=>r.H>conf.month*60;
+function otRows(){return curRes.filter(r=>isForeign(r.no)).sort((a,b)=>(otHit(b)-otHit(a))||b.T-a.T||(+a.no||0)-(+b.no||0))}
+function otChosen(){const off=otOff(curMonth);return otRows().filter(r=>otHit(r)&&!off.has(r.no))}
+const otFileName=m=>`${+m.slice(0,4)}年${+m.slice(5)}月_報告対象者`;
+function otUpdateBar(){
+  const all=otRows(),hit=all.filter(otHit).length,n=otChosen().length;
+  $('#otCount').innerHTML=`対象 ${all.length}名　／　${conf.month}h超 <b class="redTxt">${hit}名</b>　／　チェック <b>${n}名</b>`;
+  const b=$('#otPrint');b.disabled=!n;b.textContent=`出勤簿を出力（${n}名）`;
+  $('#otFile').textContent=otFileName(curMonth)+'.pdf';
 }
-function renderOrg(){
-  const rows=orgAgg(); const mx=Math.max(...rows.map(o=>o.a.mAvg),1);
-  const col=(v,c)=>v?`<span class="${c}">${v}</span>`:'0';
-  let s=`<table><thead><tr><th rowspan="2">組織</th><th class="r" rowspan="2">人数</th><th colspan="2" class="sepL" style="text-align:center">単月（${mshort(curMonth)}）</th><th colspan="2" class="sepL" style="text-align:center">年間累計</th><th colspan="3" class="sepL" style="text-align:center">人数（${mshort(curMonth)}）</th><th class="r sepL" rowspan="2" title="対象月に休日出勤した日数を、部署全員分合計した日数">休日出勤<br>延べ日数</th></tr>
-  <tr><th class="sepL" style="width:200px;top:31px">1人あたり平均</th><th class="r" style="top:31px">部署合計</th><th class="r sepL" style="top:31px">1人あたり平均</th><th class="r" style="top:31px">部署合計</th><th class="r sepL" style="top:31px">注意<br>(${conf.warn}〜${conf.month}h)</th><th class="r" style="top:31px">超過<br>(${conf.month}〜${conf.avg}h)</th><th class="r" style="top:31px">超過<br>(${conf.avg}h超)</th></tr></thead><tbody>`;
-  s+=rows.map(o=>`<tr><td>${esc(o.org)}</td><td class="r num">${o.n}</td><td class="sepL"><div style="display:flex;align-items:center;gap:8px"><svg width="110" height="12"><rect x="0" y="1" width="${Math.max(o.a.mAvg/mx*110,1)}" height="10" rx="2" fill="var(--s1)"/></svg><span class="num">${hm(o.a.mAvg)}</span></div></td><td class="r num">${hm(o.a.mSum)}</td><td class="r num sepL">${hm(o.a.yAvg)}</td><td class="r num">${hm(o.a.ySum)}</td><td class="r num sepL">${col(o.w1,'warnTxt')}</td><td class="r num">${col(o.o45,'redTxt')}</td><td class="r num">${col(o.o80,'overTxt')}</td><td class="r num sepL">${o.kyu}</td></tr>`).join('');
-  $('#orgTable').innerHTML=s+'</tbody></table>';
+function renderOtit(){
+  $$('.otM').forEach(e=>e.textContent=conf.month);
+  const off=otOff(curMonth),only=$('#otOnly').checked;
+  const rows=otRows().filter(r=>!only||otHit(r));
+  const head=`<tr><th class="ck">届出</th><th class="r">従業員番号</th><th>氏名</th><th>組織</th><th class="r">残業</th><th class="r">休日労働</th><th class="r">残業＋休日</th><th class="r">時間外<br><span class="small">（${conf.month}h判定）</span></th><th class="r">${conf.month}h超回数<br><span class="small">（${fyName()}）</span></th><th>判定</th></tr>`;
+  const body=rows.map(r=>{const h=otHit(r),on=h&&!off.has(r.no);
+    return `<tr class="${h?'hit':''}${h&&!on?' off':''}"><td class="ck"><input type="checkbox" data-ot="${esc(r.no)}" ${on?'checked':''} ${h?'':'disabled'} title="${h?'チェックを外すと出勤簿に含めません':conf.month+'時間以下のため対象外です'}"></td>
+    <td class="r num">${esc(r.no)}</td><td>${esc(r.name)}</td><td>${esc(r.org)}</td>
+    <td class="r num">${hm(r.ot)}</td><td class="r num">${hm(r.shk+r.hok)}</td><td class="r num sum">${hm(r.T)}</td>
+    <td class="r num">${h?'<b class="redTxt">'+hm(r.H)+'</b>':hm(r.H)}</td><td class="r num">${r.cnt45} / ${conf.spCount}回</td><td>${badge(r.lvl)}</td></tr>`}).join('');
+  $('#otTable').innerHTML=`<table class="otT"><thead>${head}</thead><tbody>${body||`<tr><td colspan="10" class="empty">${only?conf.month+'時間を超えた人はいません':'従業員番号5000番以降の対象者がいません'}</td></tr>`}</tbody></table>`;
+  $('#otTable').querySelectorAll('input[data-ot]').forEach(c=>c.onchange=()=>{
+    const set=otOff(curMonth);if(c.checked)set.delete(c.dataset.ot);else set.add(c.dataset.ot);
+    lsSet('k36_otit_off_'+curMonth,[...set]);
+    const tr=c.closest('tr');tr.classList.toggle('off',!c.checked);otUpdateBar();
+  });
+  otUpdateBar();
 }
+$('#otOnly').addEventListener('change',renderOtit);
+// 勤務状況から日数の種類を判定
+function dayKind(s){s=String(s||'');
+  if(!s||s==='不在籍')return 'none';
+  if(s.includes('休出'))return 'kyu';
+  if(s.includes('欠勤'))return 'abs';
+  if(/年休|有休|有給/.test(s))return s.includes('半')?'half':'nen';
+  if(s.includes('代休'))return 'dai';
+  if(s.includes('休'))return 'hol';
+  return 'work';
+}
+function kinmuSheet(r,m,arr,today,pg,pn){
+  const [Y,Mo]=m.split('-').map(Number),last=new Date(Y,Mo,0).getDate(),M=store.months[m];
+  const by={};arr.forEach(x=>by[x[0]]=x);
+  const S={shotei:0,ot:0,shk:0,hok:0,night:0,chi:0},N={work:0,kyu:0,hol:0,nen:0,abs:0,dai:0,chi:0};
+  const t=v=>v?hm(v):'<span class="z">0:00</span>';
+  let rows='';
+  for(let d=1;d<=last;d++){
+    const wd=new Date(Y,Mo-1,d).getDay(),x=by[d];
+    const date=`<td class="c">${String(Mo).padStart(2,'0')}/${String(d).padStart(2,'0')}(${WD[wd]})</td>`;
+    if(!x){rows+=`<tr class="hol">${date}<td class="c">${hasDay(m,d)?'':'未登録'}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;continue}
+    const k=dayKind(x[1]),[ot,shk,hok,night,sh,chi]=[x[4],x[5],x[6],x[7],x[9]||0,x[10]||0];
+    S.shotei+=sh;S.ot+=ot;S.shk+=shk;S.hok+=hok;S.night+=night;S.chi+=chi;if(chi>0)N.chi++;
+    if(k==='half'){N.nen+=.5;if(x[2])N.work+=.5}else if(k in N)N[k]++;
+    rows+=`<tr class="${k==='hol'||k==='dai'||k==='none'?'hol':''}">${date}<td class="c">${esc(x[1])}</td><td class="c">${esc(x[2])}</td><td class="c">${esc(x[3])}</td><td>${t(sh)}</td><td>${t(ot)}</td><td>${t(shk)}</td><td>${t(hok)}</td><td class="b">${t(ot+shk+hok)}</td><td>${t(night)}</td><td>${t(chi)}</td></tr>`;
+  }
+  const tot=S.ot+S.shk+S.hok,f=v=>(Math.round(v*10)/10).toFixed(1);
+  const partial=M&&M.maxDay<last?`※ ${Mo}月${M.maxDay}日までの記録です。`:'';
+  return `<section class="ks" style="--rh:${(149/(last+1)).toFixed(2)}mm">
+  <div class="top"><span><b>出勤簿</b>株式会社マスダ</span><span>${partial?partial+'　':''}出力日 ${today}</span></div>
+  <table class="hdr"><tr><td class="ym">${Y}年${Mo}月</td><td><span>氏名</span>${esc(r.name)}</td><td><span>従業員番号</span>${esc(r.no)}</td><td style="width:52%"><span>組織</span>${esc(r.org)}</td></tr></table>
+  <div class="sum">
+    <table><thead><tr><th colspan="4">労働日数</th></tr></thead><tbody>
+      <tr><th>出勤日数</th><td>${f(N.work)}</td><th>休出日数</th><td>${f(N.kyu)}</td></tr>
+      <tr><th>休日日数</th><td>${f(N.hol+N.dai)}</td><th>欠勤日数</th><td>${f(N.abs)}</td></tr>
+      <tr><th>年休取得日数</th><td>${f(N.nen)}</td><th>遅早退回数</th><td>${N.chi}</td></tr></tbody></table>
+    <table><thead><tr><th colspan="6">労働時間</th></tr></thead><tbody>
+      <tr><th>月間所定内労働時間</th><td>${hm(S.shotei)}</td><th>月間深夜労働時間</th><td>${hm(S.night)}</td><th>月間遅刻早退時間</th><td>${hm(S.chi)}</td></tr>
+      <tr><th>月間残業時間</th><td>${hm(S.ot)}</td><th>月間所定休日労働時間</th><td>${hm(S.shk)}</td><th>月間法定休日労働時間</th><td>${hm(S.hok)}</td></tr>
+      <tr><th colspan="5" style="text-align:right">残業＋休日労働 合計（残業時間＋所定休日労働時間＋法定休日労働時間）</th><td><b>${hm(tot)}</b></td></tr></tbody></table>
+  </div>
+  <table class="dl"><colgroup><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col><col><col><col><col style="width:10%"><col><col></colgroup>
+  <thead><tr><th>日付</th><th>勤務状況</th><th>実績(出)</th><th>実績(退)</th><th>所定内<br>労働時間</th><th>残業時間</th><th>所定休日<br>労働時間</th><th>法定休日<br>労働時間</th><th>残業＋<br>休日労働</th><th>深夜<br>労働時間</th><th>遅刻早退<br>時間</th></tr></thead>
+  <tbody>${rows}</tbody>
+  <tfoot><tr><td class="c" colspan="4">合計</td><td>${hm(S.shotei)}</td><td>${hm(S.ot)}</td><td>${hm(S.shk)}</td><td>${hm(S.hok)}</td><td>${hm(tot)}</td><td>${hm(S.night)}</td><td>${hm(S.chi)}</td></tr></tfoot></table>
+    </section>`;
+}
+async function printOtit(){
+  const m=curMonth,sel=otChosen();if(!sel.length)return;
+  busy(true,'出勤簿のデータを読み込み中…');
+  try{await loadMonths({[m]:sel.map(r=>r.no)},(a,b)=>busy(true,`出勤簿のデータを読み込み中…（${a} / ${b}名）`))}
+  catch(e){busy(false);if(e.message!=='SESSION_EXPIRED')toast('データを読み込めませんでした：'+e.message);return}
+  busy(false);
+  const C=dayCache[m]||{};
+  // 全日分（所定内労働時間を含む）のデータがある人だけ出力できる。この機能より前に登録した月は再登録が必要
+  const full=r=>{const a=C[r.no];return Array.isArray(a)&&a.length>0&&a.every(x=>x.length>=11&&x[9]!=null&&x[9]!=='')};
+  const ok=sel.filter(full),ng=sel.filter(r=>!full(r));
+  const go=()=>{
+    const d=new Date(),today=`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+    $('#printArea').innerHTML=ok.map((r,i)=>kinmuSheet(r,m,C[r.no],today,i+1,ok.length)).join('');
+    const oldT=document.title;document.title=otFileName(m);document.body.classList.add('printing');
+    const done=()=>{window.removeEventListener('afterprint',done);document.title=oldT;document.body.classList.remove('printing');$('#printArea').innerHTML=''};
+    window.addEventListener('afterprint',done);
+    setTimeout(()=>window.print(),60);
+  };
+  if(!ng.length)return go();
+  const list=ng.map(r=>esc(r.no+' '+r.name)).join('<br>');
+  showModal(`<h2>出勤簿のデータが足りない人がいます</h2>
+    <p class="small">次の${ng.length}名は、${mlabel(m)}の日別データ（休日・年休・所定内労働時間を含む全日分）が保存されていません。<br>この機能を入れる前に登録した月です。<b>${mlabel(m)}の日次勤務データCSVをもう一度登録</b>すると出力できるようになります。</p>
+    <div class="note" style="max-height:30vh;overflow:auto">${list}</div>
+    <div style="display:flex;gap:8px;margin-top:14px">${ok.length?`<button class="primary" id="otGo">この${ng.length}名を除いて出力（${ok.length}名）</button>`:''}<button id="otNo">閉じる</button></div>`);
+  $('#otNo').onclick=()=>$('#modalBg').style.display='none';
+  if(ok.length)$('#otGo').onclick=()=>{$('#modalBg').style.display='none';go()};
+}
+$('#otPrint').onclick=printOtit;
 // ---------- 月次（協定年度の月ごと。勤怠システムと同じ形式） ----------
 const metric='both';
 function mval(e){return e?e.ot+e.shk+e.hok:0}
@@ -1399,5 +1476,3 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
-
-
