@@ -477,14 +477,10 @@ table.wk{width:max-content;font-size:12px}
     <section class="view hidden" id="v-otit">
       <div class="card">
         <h2>外国人技能実習機構への届出</h2>
-        <p class="desc">従業員番号5000番以降の人を表示します。対象月の時間外が<b class="otM">45</b>時間を超えた人には自動でチェックが付きます。チェックは外せますが、超えていない人には付けられません。チェックした人の出勤簿を1人1ページでまとめて出力します。</p>
         <div class="toolbar">
-          <label><input type="checkbox" id="otOnly"> 超えた人だけ表示</label>
-          <span class="small" id="otCount"></span>
           <span class="spacer"></span>
           <button class="primary" id="otPrint">出勤簿を出力</button>
         </div>
-        <p class="small" style="margin:-4px 0 10px">印刷画面が開いたら、送信先で「PDFに保存」を選んでください。ファイル名は「<span id="otFile"></span>」になります。</p>
         <div class="tablewrap" id="otTable" style="max-height:none"></div>
       </div>
     </section>
@@ -994,21 +990,19 @@ function otChosen(){const off=otOff(curMonth);return otRows().filter(r=>otHit(r)
 const otFileName=m=>`${+m.slice(0,4)}年${+m.slice(5)}月_報告対象者`;
 function otUpdateBar(){
   const all=otRows(),hit=all.filter(otHit).length,n=otChosen().length;
-  $('#otCount').innerHTML=`対象 ${all.length}名　／　${conf.month}h超 <b class="redTxt">${hit}名</b>　／　チェック <b>${n}名</b>`;
   const b=$('#otPrint');b.disabled=!n;b.textContent=`出勤簿を出力（${n}名）`;
-  $('#otFile').textContent=otFileName(curMonth)+'.pdf';
 }
 function renderOtit(){
   $$('.otM').forEach(e=>e.textContent=conf.month);
-  const off=otOff(curMonth),only=$('#otOnly').checked;
-  const rows=otRows().filter(r=>!only||otHit(r));
-  const head=`<tr><th class="ck">届出</th><th class="r">従業員番号</th><th>氏名</th><th>組織</th><th class="r">残業</th><th class="r">休日労働</th><th class="r">残業＋休日</th><th class="r">時間外<br><span class="small">（${conf.month}h判定）</span></th><th class="r">${conf.month}h超回数<br><span class="small">（${fyName()}）</span></th><th>判定</th></tr>`;
+  const off=otOff(curMonth);
+  const rows=otRows();
+  const head=`<tr><th class="ck">届出</th><th class="r">従業員番号</th><th>氏名</th><th>組織</th><th class="r">残業</th><th class="r">休日労働</th><th class="r">残業＋休日</th><th class="r">時間外<br><span class="small">（${conf.month}h判定）</span></th><th class="r">${conf.month}h超回数<br><span class="small">（${fyName()}）</span></th></tr>`;
   const body=rows.map(r=>{const h=otHit(r),on=h&&!off.has(r.no);
     return `<tr class="${h?'hit':''}${h&&!on?' off':''}"><td class="ck"><input type="checkbox" data-ot="${esc(r.no)}" ${on?'checked':''} ${h?'':'disabled'} title="${h?'チェックを外すと出勤簿に含めません':conf.month+'時間以下のため対象外です'}"></td>
     <td class="r num">${esc(r.no)}</td><td>${esc(r.name)}</td><td>${esc(r.org)}</td>
     <td class="r num">${hm(r.ot)}</td><td class="r num">${hm(r.shk+r.hok)}</td><td class="r num sum">${hm(r.T)}</td>
-    <td class="r num">${h?'<b class="redTxt">'+hm(r.H)+'</b>':hm(r.H)}</td><td class="r num">${r.cnt45} / ${conf.spCount}回</td><td>${badge(r.lvl)}</td></tr>`}).join('');
-  $('#otTable').innerHTML=`<table class="otT"><thead>${head}</thead><tbody>${body||`<tr><td colspan="10" class="empty">${only?conf.month+'時間を超えた人はいません':'従業員番号5000番以降の対象者がいません'}</td></tr>`}</tbody></table>`;
+    <td class="r num">${h?'<b class="redTxt">'+hm(r.H)+'</b>':hm(r.H)}</td><td class="r num">${r.cnt45} / ${conf.spCount}回</td></tr>`}).join('');
+  $('#otTable').innerHTML=`<table class="otT"><thead>${head}</thead><tbody>${body||`<tr><td colspan="9" class="empty">従業員番号5000番以降の対象者がいません</td></tr>`}</tbody></table>`;
   $('#otTable').querySelectorAll('input[data-ot]').forEach(c=>c.onchange=()=>{
     const set=otOff(curMonth);if(c.checked)set.delete(c.dataset.ot);else set.add(c.dataset.ot);
     lsSet('k36_otit_off_'+curMonth,[...set]);
@@ -1016,7 +1010,6 @@ function renderOtit(){
   });
   otUpdateBar();
 }
-$('#otOnly').addEventListener('change',renderOtit);
 // 勤務状況から日数の種類を判定
 function dayKind(s){s=String(s||'');
   if(!s||s==='不在籍')return 'none';
@@ -1476,3 +1469,4 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
+
