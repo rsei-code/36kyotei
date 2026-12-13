@@ -105,7 +105,7 @@ main{max-width:none;margin:0 auto;padding:8px 12px 40px}
 .pgl{writing-mode:vertical-rl;font-size:11px;font-weight:800;letter-spacing:.1em;padding:2px 1px;border-radius:4px;color:#fff;align-self:stretch;text-align:center}
 .pgp.jp .pgl{background:#2a78d6}.pgp.fr .pgl{background:#d9480f}
 .pgp.both{border-color:#6b7280;background:rgba(107,114,128,.07)}.pgp.both .pgl{background:#6b7280}.pal .cur.both{background:#6b7280}
-.pal button.fr{padding-left:20px;background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.55) 6px 9px);border-color:#d9480f}
+.pal button.fr{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.55) 6px 9px);border-color:#d9480f}
 .frb{position:absolute;top:-1px;left:-1px;font:800 10px/1 system-ui;font-style:normal;background:#d9480f;color:#fff;padding:2px 3px;border-radius:6px 0 6px 0}
 .pal .cur{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
 .pal .cur.jp{background:#2a78d6}.pal .cur.fr{background:#d9480f}
@@ -194,7 +194,8 @@ body[data-mode=admin] .g td.c{cursor:default}
 /* とうふ工房：業務メモ */
 body.tofu .g th:not(.nm):not(.sum),body.tofu .g td:not(.sum):not(.sumfill):not([colspan]){min-width:60px;max-width:60px}
 .g tr.tf1 td{border-bottom:1px dashed var(--grid)}
-.g tr.tf1 th.nm{border-bottom:2px solid #a8a69f;vertical-align:middle}
+.g tr.tf1 th.nm{border-bottom:1px dashed var(--grid);vertical-align:middle}
+.g tr.tf2 th.mlab{border-bottom:2px solid #a8a69f;font-size:11px;font-weight:400;color:var(--muted);vertical-align:middle;padding-left:16px}
 .g tr.tf2 td{border-bottom:2px solid #a8a69f}
 .g td.mmc textarea::placeholder{color:var(--grid)}
 .g td.mmc,.g td.dmc{padding:0;vertical-align:top;height:auto;white-space:normal}
@@ -247,6 +248,30 @@ table.f{border-collapse:collapse;width:100%}
 @media (max-width:1300px){.adm{grid-template-columns:minmax(0,.75fr) minmax(0,1.3fr) 180px}.adm .card{padding:10px}}
 @media (max-width:900px){.adm{grid-template-columns:1fr}}
 pre{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:10px;font:11px/1.5 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto;white-space:pre}
+.stepbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin:0 0 10px;color:var(--muted)}
+.stepbar span{padding:3px 12px;border-radius:999px;background:var(--surface-2)}
+.stepbar span.on{background:var(--accent);color:#fff;font-weight:700}.stepbar span.done{color:var(--ink-2)}.stepbar i{font-style:normal}
+.rgopt{border:2px solid var(--border);border-radius:10px;padding:10px 14px;margin:8px 0;cursor:pointer}
+.rgopt:hover{border-color:var(--muted)}.rgopt.on{border-color:var(--accent);background:rgba(42,120,214,.07)}
+.rgopt .rt{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}.rgopt .rt label{cursor:pointer}
+.rgopt .rt input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.rgopt .rd{font-size:13px;color:var(--ink-2);margin:6px 0 0 26px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rgopt select{font-size:14px;height:32px}.rgopt .rq{font-size:12px;padding:3px 10px;border-radius:999px}
+.rgsum{background:var(--surface-2);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:14px}.rgsum b{font-size:16px}
+.tfcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tfcol{border:1px solid var(--border);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.tfh{font-weight:700;font-size:14px}
+.tfcol ol{margin:0;padding-left:22px;max-height:300px;overflow:auto;font-size:12px}
+.tfcol li{padding:2px 0}.tfcol li>*{vertical-align:middle}
+.tfcol .tfl{width:92px;height:26px;font-size:12px;padding:2px 6px}
+.tfn{display:inline-block;width:190px;margin:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tfn small{color:var(--muted);margin-left:4px}
+.tfcol li button{height:26px;width:26px;padding:0;font-size:12px}
+.tfcol .tfadd{height:30px;font-size:12px}
+.tfwhich{border:2px solid var(--accent);border-radius:10px;padding:10px 12px;margin:6px 0 12px;display:flex;flex-direction:column;gap:6px}
+.tfopts{display:flex;gap:8px;flex-wrap:wrap}
+.tfopts label{display:flex;align-items:center;gap:6px;border:2px solid var(--border);border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.tfopts label.on{border-color:var(--accent);background:rgba(42,120,214,.07)}.tfopts input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.tfwarn{margin-top:8px;font-size:12px;border-left:4px solid var(--warning);background:var(--warning-bg);padding:6px 10px;border-radius:6px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 16px;border-radius:8px;font-size:13px;z-index:200;display:none;max-width:90vw}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px}
 .modal{background:var(--surface);border-radius:12px;max-width:560px;width:100%;padding:20px 22px;border:1px solid var(--border)}
@@ -294,7 +319,7 @@ details>summary{cursor:pointer}
       
       <label class="chkl small admin-only noprint" title="時間が決まっている人（初期シフトが固定用の人）は、ふだんはシフト表に出しません。年休などを入れるときに表示します"><input type="checkbox" id="showFx"> 固定の人も表示</label>
       <span class="spacer"></span>
-      <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。とうふ工房は1週間ごとに1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員（派遣社員＝8000番以降は除く）・1か月分。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みCSV</button></div>
+      <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。とうふ工房は女性・男性の表ごとに、日曜始まりの1週間で1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員（派遣社員＝8000番以降は除く）。出力する人と日にち（1か月分・期間）を選べます。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みデータ</button></div>
       </div>
       <div class="pal" id="pal" role="toolbar" aria-label="入力するシフト"></div>
       <div class="ronote noprint">人事・労務の画面では、シフト表は閲覧だけです（シフト・残業・休出・メモは変えられません）。</div>
@@ -531,7 +556,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tm=s=>{const m=/^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(s||'').trim());return m?+m[1]*60+ +m[2]:null};
 const ft=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',3800)};
-const showModal=h=>{$('#modal').innerHTML=h;$('#modalBg').style.display='flex'};
+const showModal=h=>{$('#modal').style.maxWidth='';$('#modal').innerHTML=h;$('#modalBg').style.display='flex'};
 const closeModal=()=>{$('#modalBg').style.display='none'};
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal()});
 
@@ -574,9 +599,15 @@ function setDayMemo(o,k,d,t){S.dayMemo=S.dayMemo||{};const key=o+'|'+k,B=S.dayMe
 // 呼び名：従業員番号5000番以降＝外国人、それ以外＝日本人
 const natOf=no=>+no>=5000?'fr':'jp';
 let nat='all';
+/* とうふ工房は外国人がいないので、日本人・外国人のかわりに女性・男性で分ける（配布用PDFの女性・男性の表と同じ分け方）。
+   シフトは日本人用・外国人用を分けず、すべて共通として扱う */
+const NATS=()=>tofuView()?[['all','全員',''],['女性','女性','配布用PDFの女性の表に入っている人'],['男性','男性','配布用PDFの男性の表に入っている人']]:[['all','全員',''],['jp','日本人','従業員番号5000番未満'],['fr','外国人','従業員番号5000番以降']];
+const natHit=(m,v)=>v==='女性'||v==='男性'?isTofu(m.org)&&tofuCfg(m.org).sheets.some(s=>s.name===v&&s.nos.includes(m.no)):natOf(m.no)===v;
+const natName=v=>({jp:'日本人',fr:'外国人'})[v]||v;
+const tofuNo=no=>no!=null&&isTofu(memOrg(no));
 function members(all,anyNat){
   const oi={};orgs().forEach((o,i)=>oi[o]=i);
-  return S.members.filter(m=>inOrg(org,m.org)&&(anyNat||nat==='all'||natOf(m.no)===nat)).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
+  return S.members.filter(m=>inOrg(org,m.org)&&(anyNat||nat==='all'||natHit(m,nat))).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
     .filter(m=>all||!m.hidden).sort((a,b)=>(oi[a.org]-oi[b.org])||(a.order||9999)-(b.order||9999)||(+a.no)-(+b.no));
 }
 const month=k=>S.months[k]||(S.months[k]={});
@@ -691,20 +722,21 @@ let oset=new Set(),oanc=null,odrag=false;   // 残業・休出の欄の複数選
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   // 「ボタン非表示」のシフトでも、k.btnOrgs に入っている部署では入力ボタンに出す
-  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(!k.nobtn||(k.btnOrgs||[]).some(o=>inOrg(org,o)))&&(nat==='all'||k.both||kindNat(k)===nat));
-  const gOf=k=>k.both?'both':kindNat(k);
+  const tv=tofuView();
+  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(!k.nobtn||(k.btnOrgs||[]).some(o=>inOrg(org,o)))&&(tv||nat==='all'||k.both||kindNat(k)===nat));
+  const gOf=k=>tv||k.both?'both':kindNat(k);
   const ord=[...ks.filter(k=>gOf(k)==='jp'),...ks.filter(k=>gOf(k)==='fr'),...ks.filter(k=>gOf(k)==='both')];
-  return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:brLabel(k),tip:natTag(k)+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:gOf(k),key:i<9?String(i+1):i===9?'0':''})),
+  return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:tv?'休憩'+breaks(k).min+'分':brLabel(k),tip:tv?kindTip(k):natTag(k)+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:gOf(k),key:i<9?String(i+1):i===9?'0':''})),
     {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'#K',label:'休出',sub:'休日出勤',key:'K',hk:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'}];
 }
 function renderPal(){
   document.body.classList.toggle('tofu',tofuView());
   const it=palItems();
-  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#c92a2a;color:#c92a2a':''}">${x.g==='fr'?'<i class="frb">外</i>':''}${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
+  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#c92a2a;color:#c92a2a':''}">${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
   const grp=(g,lab)=>{const L=it.filter(x=>x.g===g);return L.length?`<span class="pgp ${g}"><span class="pgl">${lab}</span>${L.map(btn).join('')}</span>`:''};
   $('#pal').innerHTML=`<span class="lb" title="選択中のボタンをもう一度押すと、選択が外れます（マスを押してもシフトは変わらず、選ぶだけになります）">入力</span>`+
-    grp('jp','日本人用')+grp('fr','外国人用')+grp('both','共通')+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
-    (brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindById(brush).both?'both':kindNat(kindById(brush))}">選択中：${kindById(brush).both?'共通':kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：シフトを入れたマスを押すと休日出勤になります（労働日数のアラートが消えます）。もう一度押すと元に戻ります</span>':'');
+    (tofuView()?`<span class="pgp etc">${it.filter(x=>x.g).map(btn).join('')}</span>`:grp('jp','日本人用')+grp('fr','外国人用')+grp('both','共通'))+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
+    (brush!=='SEL'&&kindById(brush)&&tofuView()?`<span class="cur both">選択中：${esc(kindById(brush).code)}</span>`:brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindById(brush).both?'both':kindNat(kindById(brush))}">選択中：${kindById(brush).both?'共通':kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：シフトを入れたマスを押すと休日出勤になります（労働日数のアラートが消えます）。もう一度押すと元に戻ります</span>':'');
 }
 // 選択中のボタンをもう一度押すと選択が外れる（マスを押しても選ぶだけ）
 $('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=brush===b.dataset.b?'SEL':b.dataset.b;renderPal()});
@@ -713,8 +745,8 @@ function cellInner(v,no){
   const [k,,lv]=v;
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
   const K=kindById(k);
-  if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),mis=no!=null&&!kindOk(K,no),hk=v[6]||'';
-    return {cls:'k t2'+(kn==='fr'?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,multi()&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法休出':'所休出'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:'')+natTag(K)+'\n'+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
+  if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),tf=tofuNo(no),mis=no!=null&&!tf&&!kindOk(K,no),hk=v[6]||'';
+    return {cls:'k t2'+(kn==='fr'&&!tf?' fr':'')+(mis?' mis':'')+(hk?' hwk':''),style:kStyle(K,multi()&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">${hk==='法'?'法休出':'所休出'}</i>`:''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:'')+(tf?'':natTag(K)+'\n')+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
   return null;
 }
 function cellHTML(m,d,H){
@@ -739,11 +771,11 @@ function counts(no,k){
 // 初回登録時（その月に初めて初期値を入れたとき）の日数。あとから日数が変わったら分かるようにする
 function baseOf(no,k){const B=S.base[k]||(S.base[k]={});if(!B[no]){B[no]=counts(no,k);save()}return B[no]}
 function render(){
-  shadeCache={};
+  shadeCache={};if(!NATS().some(x=>x[0]===nat))nat='all';   // 部署を変えて、使えない絞り込みになったら全員に戻す
   computeIssues();buildEvMap();renderPal();
   const N=nd(),H=holSet(),ms=members(false),showOt=true;
   $('#subInfo').textContent=`${mlabel(mk)}　${multi()?orgLabel():org}　${ms.length}名　${mode==='admin'?'（人事・労務管理者）':'（現場管理者）'}`;
-  const NB=[['all','全員',''],['jp','日本人','従業員番号5000番未満'],['fr','外国人','従業員番号5000番以降']];
+  const NB=NATS();
   let h=`<thead><tr><th class="nm"><div class="nmh"><span>氏名</span><span class="seg xs" id="natSeg" role="group" aria-label="表示する人">${NB.map(([v,l,ti])=>`<button type="button" data-nat="${v}" class="${nat===v?'on':''}" ${ti?`title="${ti}"`:''}>${l}</button>`).join('')}</span></div></th>`;
   for(let d=1;d<=N;d++){const w=dow(d);h+=`<th class="${w===6?'sat':w===0?'sun':''} ${H.has(d)?'hd':''}"><b>${d}</b>${WD[w]}</th>`}
   const tv=tofuView();
@@ -758,13 +790,13 @@ function render(){
     if(multi()&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="3" class="sumfill"></td></tr>`}
     const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(s.w!==b0.w||s.h!==b0.h)?'dev':'';
     const tf=isTofu(m.org);
-    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" ${tf?'rowspan="2"':''} title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
+    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
     for(let d=1;d<=N;d++)h+=cellHTML(m,d,H);
     const b=baseOf(m.no,mk),dw=s.w!==b.w,dh=s.h!==b.h;
     h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td>${isTofu(m.org)?'<td class="sum s3"></td>':`<td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(Math.round((s.ot+s.hw)*100)/100)||''}</td>`}</tr>`;
     if(isTofu(m.org)){
       // とうふ工房：その人のその日の業務内容（例：社食、惣菜、とうふ/油揚げ）
-      h+=`<tr class="mm tf2 ${devCls}">`;
+      h+=`<tr class="mm tf2 ${devCls}"><th class="nm mlab" title="${esc(m.label)}さんの、その日の業務メモ">メモ欄</th>`;
       for(let d=1;d<=N;d++){const v=cell(m.no,d);
         h+=`<td class="mmc ${H.has(d)?'hd':''}" data-no="${esc(m.no)}" data-d="${d}"><textarea class="memo" ${gridRO()?'readonly':''} data-no="${esc(m.no)}" data-d="${d}" aria-label="${esc(m.label)} ${d}日 業務メモ" title="${esc(v[5]||m.label+'さんの業務内容')}">${esc(v[5]||'')}</textarea></td>`}
       h+='<td colspan="3" class="sumfill"></td></tr>';
@@ -782,7 +814,7 @@ function render(){
   }
   h+='</tbody><tfoot>';
   for(const id of deptKinds()){const K=kindById(id);const row=[];let any=0;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return v[0]===id&&!v[2]}).length;any+=n;row.push(`<td>${n||''}</td>`)}
-    if(any)h+=`<tr><th class="nm">${esc(K.code)}${kindNat(K)==='fr'?'（外）':''} の人数</th>${row.join('')}<td colspan="3" class="sumfill"></td></tr>`}
+    if(any)h+=`<tr><th class="nm">${esc(K.code)}${kindNat(K)==='fr'&&!tofuView()?'（外）':''} の人数</th>${row.join('')}<td colspan="3" class="sumfill"></td></tr>`}
   h+=`<tr><th class="nm">出勤の合計</th>`;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return kindById(v[0])&&!v[2]}).length;h+=`<td><b>${n||''}</b></td>`}h+='<td colspan="3" class="sumfill"></td></tr>';
   $('#g').innerHTML=h+'</tfoot>';
   if(sel){const c=cellEl(sel.no,sel.d);if(c)c.classList.add('sel')}
@@ -879,7 +911,7 @@ function applyBrush(no,d,b){
     return put(no,d,cur[0],'','','',undefined,type);
   }
   const hk=kindById(b)&&cur[6]&&kindById(cur[0])?cur[6]:'';   // 休日出勤のマスは、シフトを塗り替えても休日出勤のまま
-  const K=kindById(b);if(K&&!kindOk(K,no)&&group)(group.mis=group.mis||new Set()).add(no+'_'+d);
+  const K=kindById(b);if(K&&!kindOk(K,no)&&group&&!tofuNo(no))(group.mis=group.mis||new Set()).add(no+'_'+d);
   if(b==='#Y'){let k=cur[0];if(!kindById(k)||cur[6])k=defKind(no);put(no,d,k,'','年休',undefined,undefined,'');return}
   if(b==='')return put(no,d,'','','','',undefined,'');
   if(b==='所'||b==='法')return put(no,d,b,'','',undefined,undefined,'');   // 休日にしたら残業は消す（休出時間は残す）
@@ -1031,7 +1063,7 @@ $('#btnReset').onclick=()=>{
   if(gridRO())return;
   const ms=members(false);if(!ms.length){toast('この部署のメンバーがいません');return}
   showModal(`<h2 style="color:var(--critical)">シフトを初期値に戻しますか？</h2>
-    <p>${mlabel(mk)}・${esc(orgLabel())}${nat!=='all'?`（${nat==='fr'?'外国人':'日本人'}だけ表示中）`:''}の <b>${ms.length}名</b> のシフトを、すべて初期値に戻します。</p>
+    <p>${mlabel(mk)}・${esc(orgLabel())}${nat!=='all'?`（${natName(nat)}だけ表示中）`:''}の <b>${ms.length}名</b> のシフトを、すべて初期値に戻します。</p>
     <ul class="small" style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>平日は初期シフト、土日・会社休日は休日になります</li><li>入れたシフト・残業・休出・年休は消えます${ms.some(m=>isTofu(m.org))?'（業務メモは残ります）':''}</li><li>間違えたときは、すぐに「↶（取り消し）」で元に戻せます</li></ul>
     <p style="font-weight:700">本当に戻してもいいですか？</p>
     <div style="display:flex;gap:8px"><button class="danger" id="rsGo">はい、初期値に戻す</button><button id="rsNo" class="primary">やめる</button></div>`);
@@ -1120,24 +1152,26 @@ function rowsFor(m,from,to){
   }
   return out;
 }
-function buildCsv(list){
+function buildCsv(list,from,to){
   // 固定の人（表に出さない人）もCSVには入れる
-  list=list||csvMembers();
-  return [HDR,...list.flatMap(m=>rowsFor(m,1,nd()))].map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')+'\r\n';
+  list=list||csvMembers();from=from||1;to=to||nd();
+  return [HDR,...list.flatMap(m=>rowsFor(m,from,to))].map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')+'\r\n';
 }
 // CSVに入る人（固定の人も含む）
 // 従業員番号8000番以降＝派遣社員。勤怠取り込みをしないので、CSVとCSVのエラーチェックには入れない（シフト表・配布用PDFには出る）
 const isHaken=no=>+no>=8000;
 function csvMembers(){return (multi()?orgList(org).flatMap(o=>{const keep=org;org=o;const r=members(true,true);org=keep;return r}):members(true,true)).filter(m=>!isHaken(m.no))}
 // エラーがあるときは勤怠取り込みCSVを出さず、内容を一覧で知らせる
-function csvBlocked(sel){
+function csvBlocked(sel,from,to){
   // 7日連続・勤務間隔11時間未満は、いまは止めない（画面の表示だけ）
   const CSV_STOP=['w','h','w6','legal'];
-  const ms=sel||csvMembers(),list=checkMembers(ms).list.filter(x=>CSV_STOP.includes(x.k));if(!list.length)return false;
+  from=from||1;to=to||nd();const part=from>1||to<nd();
+  // 日にちを絞ったときは、その範囲の日のエラーと、月全体のエラー（労働日数・法定休日数）だけで止める
+  const ms=sel||csvMembers(),list=checkMembers(ms).list.filter(x=>CSV_STOP.includes(x.k)&&(!part||!x.d||(x.d>=from&&x.d<=to)));if(!list.length)return false;
   const by=new Map();list.forEach(x=>{if(!by.has(x.no))by.set(x.no,[]);by.get(x.no).push(x)});
   const mOf=no=>ms.find(m=>m.no===no)||{};const shown=new Set(members(false).map(m=>m.no));
-  showModal(`<h2 style="color:var(--critical)">勤怠取り込みCSVを出力できません</h2>
-    <p class="small">${mlabel(mk)}・${esc(orgLabel())}${sel?'（選んだ人）':''}に、直していないエラーが <b>${by.size}名・${list.length}件</b> あります。シフトを直してから、もう一度「勤怠取り込みCSV」を押してください。</p>
+  showModal(`<h2 style="color:var(--critical)">勤怠取り込みデータを出力できません</h2>
+    <p class="small">${mlabel(mk)}${part?`（${from}日〜${to}日）`:''}・${esc(orgLabel())}${sel?'（選んだ人）':''}に、直していないエラーが <b>${by.size}名・${list.length}件</b> あります。シフトを直してから、もう一度「勤怠取り込みデータ」を押してください。</p>
     <div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:8px 0">
     <table class="f"><thead><tr><th style="width:150px">氏名</th><th>エラーの内容</th></tr></thead><tbody>${[...by].map(([no,L])=>{const m=mOf(no);
       return `<tr><td style="vertical-align:top"><b>${esc(m.name||no)}</b><div class="small">${esc(no)}${multi()?'・'+esc(shortOrg(m.org||'')):''}${isFixed(no)?'・固定の人':''}</div></td><td>${L.map(x=>`<div style="padding:2px 0">${shown.has(no)&&x.d?`<button type="button" class="lnkbtn csvJump" data-no="${esc(no)}" data-d="${x.d}">${x.d}日</button> `:''}${esc(x.t)}</div>`).join('')}</td></tr>`}).join('')}</tbody></table></div>
@@ -1153,13 +1187,13 @@ $('#btnCsv').onclick=()=>{
   if(gridRO())return;
   const all=csvMembers(),byOrg=new Map();all.forEach(m=>{if(!byOrg.has(m.org))byOrg.set(m.org,[]);byOrg.get(m.org).push(m)});
   const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}"> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" ${csvOff(m.org).has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
-  showModal(`<h2>勤怠取り込みCSV</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをCSVに入れます（派遣社員は入りません）。この選択は部署ごとに覚えて、次の月にも使います。</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="cq" data-q="all">全員</button><button type="button" class="cq" data-q="none">全員はずす</button><button type="button" class="cq" data-q="jp">日本人だけ</button><button type="button" class="cq" data-q="fr">外国人だけ</button><span class="small" id="csvCnt" style="align-self:center;margin-left:auto"></span></div>
+  showModal(`<h2>勤怠取り込みデータ</h2>${csvSteps(1)}<p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをデータに入れます（派遣社員は入りません）。この選択は部署ごとに覚えて、次の月にも使います。</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="cq" data-q="all">全員</button><button type="button" class="cq" data-q="none">全員はずす</button>${([...byOrg.keys()].length&&[...byOrg.keys()].every(isTofu)?['女性','男性']:['jp','fr']).map(q=>`<button type="button" class="cq" data-q="${q}">${natName(q)}だけ</button>`).join('')}<span class="small" id="csvCnt" style="align-self:center;margin-left:auto"></span></div>
     <div style="max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${[...byOrg].map(grp).join('')||'<div class="empty">CSVに入る人がいません</div>'}</div>
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="csvGo">CSVを出力</button><button id="csvCancel">キャンセル</button></div>`);
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="csvGo">次へ（範囲を選ぶ）→</button><button id="csvCancel">キャンセル</button></div>`);
   const boxes=()=>[...document.querySelectorAll('.csvM')];
   const cnt=()=>{const n=boxes().filter(c=>c.checked).length;$('#csvCnt').textContent=`${n} / ${all.length}名`;document.querySelectorAll('.csvO').forEach(o=>{const L=boxes().filter(c=>c.dataset.o===o.dataset.o);o.checked=L.every(c=>c.checked);o.indeterminate=!o.checked&&L.some(c=>c.checked)})};
-  document.querySelectorAll('.cq').forEach(b=>b.onclick=()=>{const q=b.dataset.q;boxes().forEach(c=>c.checked=q==='all'||(q!=='none'&&natOf(c.value)===q));cnt()});
+  document.querySelectorAll('.cq').forEach(b=>b.onclick=()=>{const q=b.dataset.q;boxes().forEach(c=>c.checked=q==='all'||(q!=='none'&&natHit({no:c.value,org:c.dataset.o},q)));cnt()});
   document.querySelectorAll('.csvO').forEach(o=>o.onchange=()=>{boxes().filter(c=>c.dataset.o===o.dataset.o).forEach(c=>c.checked=o.checked);cnt()});
   boxes().forEach(c=>c.onchange=cnt);cnt();
   $('#csvCancel').onclick=closeModal;
@@ -1168,14 +1202,42 @@ $('#btnCsv').onclick=()=>{
     if(!sel.length){toast('1人以上選んでください');return}
     // 外した人を部署ごとに覚える（配布用PDFの選択と同じ「pdfOff」に「csv:部署名」で入れる。新しく入った人は最初はチェックあり）
     S.pdfOff=S.pdfOff||{};for(const o of byOrg.keys())S.pdfOff['csv:'+o]=boxes().filter(c=>c.dataset.o===o&&!c.checked).map(c=>c.value);save();
-    closeModal();exportCsv(sel,sel.length<all.length);
+    csvRangeStep(sel,sel.length<all.length);
   };
 };
-function exportCsv(sel,part){
-  if(csvBlocked(sel))return;
-  const csv=buildCsv(sel),all=org==='*';
+// CSVの手順の表示（① 人を選ぶ → ② 日にちを選ぶ → ③ 出力）
+const csvSteps=n=>`<div class="stepbar">${['対象者を選ぶ','範囲を選ぶ','データを出力する'].map((t,i)=>`<span class="${i+1===n?'on':i+1<n?'done':''}">${'①②③'[i]} ${t}</span>`).join('<i>›</i>')}</div>`;
+// ② 範囲を選ぶ：1か月分すべて／期間を決める
+function csvRangeStep(sel,part){
+  const N=nd(),mo=+mk.slice(5);
+  const dl=d=>`${mo}月${d}日（${WD[dow(d)]}）`;
+  const opts=v=>Array.from({length:N},(_,i)=>i+1).map(d=>`<option value="${d}" ${d===v?'selected':''}>${d}日（${WD[dow(d)]}）</option>`).join('');
+  showModal(`<h2>勤怠取り込みデータ</h2>${csvSteps(2)}
+    <p class="small">${mlabel(mk)}・${esc(orgLabel())}・<b>${sel.length}名</b>。データに入れる日にちの範囲を、下の2つから1つ選んでください。</p>
+    <div class="rgopt on"><div class="rt"><input type="radio" name="rgm" value="all" id="rgA" checked><label for="rgA">1か月分すべて</label></div><div class="rd">${dl(1)} 〜 ${dl(N)}</div></div>
+    <div class="rgopt"><div class="rt"><input type="radio" name="rgm" value="span" id="rgC"><label for="rgC">期間を決める</label></div><div class="rd"><select id="rgF2" aria-label="この日から">${opts(1)}</select>から<select id="rgT2" aria-label="この日まで">${opts(N)}</select>まで</div></div>
+    <div class="rgsum" id="rgSum"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button type="button" id="rgBack">← 対象者を選びなおす</button><span class="spacer"></span><button class="primary" id="rgGo">データを出力</button><button type="button" id="rgCancel">キャンセル</button></div>`);
+  const get=()=>{const m=document.querySelector('input[name=rgm]:checked').value;
+    return m==='all'?{f:1,t:N}:{f:+$('#rgF2').value,t:+$('#rgT2').value}};
+  const upd=()=>{document.querySelectorAll('.rgopt').forEach(x=>x.classList.toggle('on',x.querySelector('input').checked));const r=get();
+    if(r.f>r.t){$('#rgSum').innerHTML='<span style="color:var(--critical);font-weight:700">「から」の日が「まで」の日より後になっています。日にちを選びなおしてください。</span>';$('#rgGo').disabled=true;return}
+    $('#rgGo').disabled=false;const days=r.t-r.f+1;
+    $('#rgSum').innerHTML=`出力する日：<b>${dl(r.f)}${days>1?` 〜 ${dl(r.t)}`:''}</b>（${days}日分）<div class="small" style="margin-top:2px">${sel.length}名 × ${days}日 ＝ ${sel.length*days}行</div>`};
+  // 枠のどこを押しても、その選び方になる
+  const pick=box=>{box.querySelector('input').checked=true;upd()};
+  document.querySelectorAll('.rgopt').forEach(box=>{box.addEventListener('click',()=>pick(box));box.querySelectorAll('select').forEach(s=>s.addEventListener('change',()=>pick(box)))});
+  upd();
+  $('#rgBack').onclick=()=>$('#btnCsv').onclick();
+  $('#rgCancel').onclick=closeModal;
+  $('#rgGo').onclick=()=>{const r=get();if(r.f>r.t)return;closeModal();exportCsv(sel,part,r.f,r.t)};
+}
+function exportCsv(sel,part,from,to){
+  from=from||1;to=to||nd();const rg=from>1||to<nd();
+  if(csvBlocked(sel,from,to))return;
+  const csv=buildCsv(sel,from,to),all=org==='*';
   const sj=new Uint8Array(Encoding.convert(Encoding.stringToCode(csv),{to:'SJIS',from:'UNICODE'}));
-  const name=`予定実績_${mk.replace('-','')}_${all?'全部署':orgLabel()}${part?`_${sel.length}名`:''}.csv`;
+  const name=`予定実績_${mk.replace('-','')}_${all?'全部署':orgLabel()}${part?`_${sel.length}名`:''}${rg?`_${from}日-${to}日`:''}.csv`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sj],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
   toast(name+' を出力しました');
 };
@@ -1410,78 +1472,142 @@ const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:
 .tw .mm{font-size:12.5px;font-weight:600;line-height:1.2;white-space:pre-wrap;word-break:break-all;margin-top:1px}
 .tw .off{font-size:10px;color:#666}.tw td.we{background:#e3e3e3}.tw td.pd{background:#f9c9d3}.tw td.pd .off{color:#111;font-weight:700}
 .tw .om{opacity:.55}`;
-/* とうふ工房の配布用PDF：日〜土の1週間で1枚。マスには勤務時間と業務メモ、上の段にその日の製造・出荷 */
-function tofuSheetsHTML(o){
-  const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no)&&!pdfOff(o).has(m.no));org=keep;
-  const [y,mo]=mk.split('-').map(Number),N=nd();
-  const s0=new Date(y,mo-1,1);s0.setDate(1-s0.getDay());const last=new Date(y,mo-1,N);
-  const rowH=Math.max(30,Math.min(58,Math.floor(540/Math.max(ms.length,1))));
-  const pages=[];let wk=0;
-  for(const s=new Date(s0);s<=last;s.setDate(s.getDate()+7)){wk++;
-    const days=[];for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);const k=ymd(x.getFullYear(),x.getMonth()+1),d=x.getDate();
-      days.push({k,d,w:x.getDay(),hol:holSet(k).has(d),inM:k===mk,lab:(x.getMonth()+1)+'/'+d})}
-    let h=`<table class="tw"><colgroup><col style="width:118px">${'<col>'.repeat(7)}</colgroup><thead><tr><th class="nmc">氏名</th>`;
-    for(const x of days)h+=`<th class="${x.w===0?'sun':x.w===6?'sat':''} ${x.hol?'we':''} ${x.inM?'':'om'}"><b>${x.inM?x.d:x.lab}</b> ${WD[x.w]}${x.hol?'<small>（会社休日）</small>':''}</th>`;
-    h+=`</tr><tr class="dm"><th class="nmc">製造・出荷</th>`;
-    for(const x of days)h+=`<td class="${x.inM?'':'om'}">${esc(dayMemo(o,x.k)[x.d]||'')}</td>`;
-    h+='</tr></thead><tbody>';
-    for(const m of ms){
-      h+=`<tr style="height:${rowH}px"><td class="nm">${esc(m.name)}</td>`;
-      for(const x of days){
-        const v=cell(m.no,x.d,x.k),K=kindById(v[0]),memo=v[5]||'';let cls='',top='',st='';
-        if(K&&v[2]){cls='pd';top=`<div class="off">${esc(/時間|半/.test(v[2])?v[2]:'有給')}</div>`}
-        else if(K){st=`background:${kColor(K,o)}`;top=`<div class="tm">${ft(tm(K.s))}<span>〜${ft(tm(K.e))}${v[6]?'（休出）':''}</span></div>`}
-        else{const off=v[0]||offFor(m.no,x.k,x.d);cls='we';top=`<div class="off">${off==='法'?'法定休':'所定休'}${+v[4]?'／休出':''}</div>`}
-        h+=`<td class="${cls} ${x.inM?'':'om'}" style="${st}">${top}${memo?`<div class="mm">${esc(memo)}</div>`:''}</td>`;
-      }
-      h+='</tr>';
-    }
-    h+='</tbody></table>';
-    pages.push(`<div class="sp tf"><div class="t2"><span class="t1">勤務表</span><span>${esc(shortOrg(o))}</span><span class="ym"><b>${y}</b>年 <b>${mo}</b>月　第${wk}週（${days[0].lab}〜${days[6].lab}）</span></div>${h}
-      <div class="ft">${esc(o.replace(/[\s　]+/g,' '))}　／　作成 ${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}　／　マスの上が勤務時間、下がその日の業務。灰色は休日、ピンクは有給</div></div>`);
-  }
-  return pages.join('');
+/* ===== とうふ工房の配布用PDF（紙の勤務表と同じ形） =====
+   ・女性の表・男性の表に分け、表ごとに別のPDFにする（同じ人が両方の表に入ってもよい）
+   ・日曜始まりの1週間で1枚。その月に日曜がある週を出す（月をまたぐ週は、日曜のある月に入れる）
+   ・上の1段がその日の製造・出荷（「その日の製造・出荷」メモ）
+   ・人ごとに上の細い段が出勤時刻、下が業務メモ。休日は赤字で「所定休」「法定休」 */
+const TOFU_DEF=[
+  {name:'女性',rows:['田中','植田','中原','溝口','浦上','平沢','田中(千)','酒井(バイト)','宮澤(信)','林(史)','平澤さやか','杉山','宮澤','佐藤晶子','川手','鹿野']},
+  {name:'男性',rows:['林主任技師','下田','宮下','手塚','宮澤(信)','林(史)','植田','中村','小池','川手','鹿野']}];
+const spName=s=>String(s||'').trim().split(/[\s　]+/);
+const kataOf=s=>String(s||'').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+/* 女性・男性の表に載せる人と並び順は、紙の勤務表のとおりに固定（TOFU_DEF の順）。
+   名前は「名字」「名字(名前の1文字目)」「フルネーム」のどれかで書いてあり、登録してある氏名（間の空白は無視）と当てはめる */
+function tofuDefault(o){
+  const ms=S.members.filter(m=>m.org===o),flat=s=>String(s||'').replace(/[\s　]/g,'');
+  const parse=l=>{const m=/^(.*?)(?:[(（](.+?)[)）])?$/.exec(l);return {base:m[1].replace(/主任技師$/,''),hint:m[2]&&m[2].length===1?m[2]:''}};
+  const cands=l=>{const {base,hint}=parse(l);return ms.filter(m=>{const n=flat(m.name);if(!n.startsWith(base))return false;if(!hint)return true;
+    const kg=spName(m.kana)[1]||'';return n.slice(base.length).startsWith(hint)||kataOf(kg).startsWith(kataOf(hint))})};
+  const labels=[...new Set(TOFU_DEF.flatMap(s=>s.rows))];
+  // くわしく書いてある名前（フルネーム・名前の1文字目つき）から先に決める
+  const order=labels.slice().sort((a,b)=>(!!parse(b).hint-!!parse(a).hint)||parse(b).base.length-parse(a).base.length);
+  const map={},used=new Set();
+  for(let pass=0;pass<3;pass++)for(const l of order){if(map[l])continue;const c=cands(l).filter(m=>!used.has(m.no));if(c.length===1){map[l]=c[0].no;used.add(c[0].no)}}
+  return {sheets:TOFU_DEF.map(s=>({name:s.name,nos:s.rows.map(l=>map[l]).filter(Boolean)})),label:{},
+    missing:labels.filter(l=>!map[l]),none:ms.filter(m=>!used.has(m.no))};
 }
+function tofuCfg(o){return tofuDefault(o)}
+// PDFに出す名前：メンバーに登録してあるとおりのフルネーム
+function tofuLabel(cfg,no){const m=S.members.find(x=>x.no===no);return m?String(m.name).trim():no}
+// 日曜始まりの週（その月に日曜がある週）
+function tofuWeeks(){
+  const [y,mo]=mk.split('-').map(Number),N=nd(),out=[];
+  for(let d=1;d<=N;d++){if(new Date(y,mo-1,d).getDay()!==0)continue;const days=[];
+    for(let i=0;i<7;i++){const x=new Date(y,mo-1,d+i),k=ymd(x.getFullYear(),x.getMonth()+1),dd=x.getDate();
+      days.push({k,d:dd,w:i,hol:holSet(k).has(dd),lab:k===mk?String(dd):(x.getMonth()+1)+'月'+dd+'日'})}
+    out.push(days)}
+  return out;
+}
+function tofuPage(o,sheet,days,cfg){
+  const [y,mo]=mk.split('-').map(Number),n=sheet.nos.length;
+  const rowH=Math.max(30,Math.min(62,Math.floor((794-44-96)/Math.max(n,1))));
+  const wc=x=>x.w===0?'sun':x.w===6?'sat':'';
+  let h=`<table class="tt"><colgroup><col style="width:150px">${'<col>'.repeat(7)}</colgroup><thead>`;
+  h+=`<tr><th class="mo" rowspan="3">${mo}月</th>${days.map(x=>`<th class="dt ${wc(x)} ${x.hol?'hol':''}">${x.lab}</th>`).join('')}</tr>`;
+  h+=`<tr>${days.map(x=>`<th class="wd ${wc(x)} ${x.hol?'hol':''}">${WD[x.w]}${x.hol?'<small>（会社休日）</small>':''}</th>`).join('')}</tr>`;
+  h+=`<tr class="m1">${days.map(x=>`<td>${esc(dayMemo(o,x.k)[x.d]||'')}</td>`).join('')}</tr></thead><tbody>`;
+  for(const no of sheet.nos){
+    const lab=tofuLabel(cfg,no);let ts='',mn='';
+    for(const x of days){
+      if(!S.months[x.k]){ts+='<td></td>';mn+='<td></td>';continue}   // 読み込んでいない月
+      const v=cell(no,x.d,x.k),K=kindById(v[0]),memo=esc(v[5]||'');let t='',tst='',body='';
+      if(K&&v[2]){body=`<span class="r">${esc(/時間|半/.test(v[2])?v[2]:'年休')}</span>`+(memo?`<span>／${memo}</span>`:'')}
+      else if(K){t=ft(tm(K.s))+'～'+ft(tm(K.e))+(+v[1]>0&&!v[6]?`（残業${+v[1]}h）`:'');tst=`background:${kColor(K,o)}`;
+        body=v[6]?`<span class="r">${v[6]==='法'?'法定休':'所定休'}/休出</span>${memo}`:memo}
+      else{const off=v[0]==='法'||v[0]==='所'?v[0]:offFor(no,x.k,x.d);body=`<span class="r">${off==='法'?'法定休':'所定休'}${+v[4]?'/休出':''}</span>`+(memo?`<span>／${memo}</span>`:'')}
+      ts+=`<td style="${tst}">${t}</td>`;mn+=`<td>${body}</td>`;
+    }
+    h+=`<tr class="ts"><td class="nm ${lab.length>9?'xl':lab.length>6?'lg':''}" rowspan="2">${esc(lab)}</td>${ts}</tr><tr class="mn" style="height:${rowH-13}px">${mn}</tr>`;
+  }
+  h+='</tbody></table>';
+  const f=x=>x.k===mk?mo+'/'+x.d:x.lab.replace('月','/').replace('日','');
+  return `<div class="tp"><div class="cap"><span>${esc(shortOrg(o))}　勤務表（${esc(sheet.name)}）</span><span>${y}年 ${f(days[0])}〜${f(days[6])}</span></div>${h}</div>`;
+}
+// 表（女性・男性）ごとに、週の数だけページを作る
+// which：'both'＝両方、'女性'・'男性'＝その表だけ
+function tofuSheets(o,which){const cfg=tofuCfg(o),W=tofuWeeks();return cfg.sheets.filter(s=>s.nos.length&&(!which||which==='both'||s.name===which)).map(s=>({name:s.name,pages:W.map(days=>tofuPage(o,s,days,cfg))}))}
+const TOFU_CSS=`.tp{width:1123px;height:794px;padding:18px 24px;background:#fff;color:#111;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.tp *{box-sizing:border-box}.tp .cap{display:flex;justify-content:space-between;font-size:11px;color:#555}
+.tt{border-collapse:collapse;width:100%;table-layout:fixed}
+.tt th,.tt td{border:1px solid #333;text-align:center;vertical-align:middle;padding:0 3px;overflow:hidden}
+.tt .mo{font-size:17px;font-weight:800}
+.tt th.dt{font-size:14px;font-weight:700;height:18px;border-bottom:1px solid #999;line-height:1.1}
+.tt th.wd{font-size:13px;font-weight:700;height:17px;line-height:1.1}.tt th small{font-size:9px;font-weight:400}
+.tt .sun{color:#e03131}.tt .sat{color:#1c63c7}.tt th.hol{background:#ececec}
+.tt tr.m1 td{font-size:10px;font-weight:700;text-align:left;vertical-align:top;height:60px;line-height:1.55;white-space:pre-wrap;word-break:break-all;border-bottom:2px solid #333}
+.tt td.nm{font-size:18px;font-weight:800;letter-spacing:.04em;white-space:nowrap}.tt td.nm.lg{font-size:15px;letter-spacing:0}.tt td.nm.xl{font-size:12px;letter-spacing:0;white-space:normal;line-height:1.2}
+.tt tr.ts td:not(.nm){height:12px;font-size:8.5px;text-align:left;line-height:1;color:#333;padding:0 2px;border-bottom:1px solid #bbb;white-space:nowrap}
+.tt tr.mn td{font-size:13px;font-weight:700;line-height:1.35;word-break:break-all;border-top:0}
+.tt .r{color:#e03131}.tt .g{color:#aaa;font-size:10px;font-weight:400}`;
 // 配布用PDFに載せない人（部署ごとに覚えて、次の月も同じにする。新しく入った人は最初は載せる）
 const pdfOff=o=>new Set((S.pdfOff||{})[o]||[]);
-async function makePdf(list){
+async function makePdf(list,which){
   try{
     if(!window.html2canvas||!window.jspdf)throw new Error('PDF作成の部品が読み込めませんでした');
-    const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;z-index:-1';host.innerHTML='<style>'+SHEET_CSS+'</style><div id="pdfPage"></div>';document.body.appendChild(host);
-    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    let first=true;
-    for(let i=0;i<list.length;i++){
-      toast(`PDFを作成中… ${i+1} / ${list.length}`);
-      // とうふ工房は1週間ごとに1枚（いまのシフト表と同じ形）、ほかの部署は1か月で1枚
-      host.querySelector('#pdfPage').innerHTML=isTofu(list[i])?tofuSheetsHTML(list[i]):sheetHTML(list[i]);
-      for(const pg of host.querySelectorAll('#pdfPage .sp')){
-        const cv=await window.html2canvas(pg,{scale:2.5,backgroundColor:'#ffffff',logging:false});
-        if(!first)doc.addPage('a4','landscape');first=false;// 縦が長いページ（人数が多い部署）は、縦横比を保ったまま縮小してA4横1枚に収める
-        let pw=297,ph=297*cv.height/cv.width;if(ph>210){pw=pw*210/ph;ph=210}
-        doc.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',(297-pw)/2,0,pw,ph);
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;z-index:-1';host.innerHTML='<style>'+SHEET_CSS+TOFU_CSS+'</style><div id="pdfPage"></div>';document.body.appendChild(host);
+    // とうふ工房だけのときは、女性・男性の表ごとに別のPDFにする。ほかの部署は1か月で1枚、全部署なら1つのPDFにまとめる
+    const base=`勤務表_${mk.replace('-','')}_`,jobs=[];
+    if(list.length===1&&isTofu(list[0]))tofuSheets(list[0],which).forEach(s=>jobs.push({name:base+shortOrg(list[0])+'_'+s.name+'.pdf',pages:s.pages}));
+    else jobs.push({name:base+(org==='*'?'全部署':orgLabel())+'.pdf',pages:list.flatMap(o=>isTofu(o)?tofuSheets(o,which).flatMap(s=>s.pages):[sheetHTML(o)])});
+    const total=jobs.reduce((a,j)=>a+j.pages.length,0);let cnt=0;
+    if(!total)throw new Error('載せる人がいません');
+    for(const j of jobs){
+      const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});let first=true;
+      for(const html of j.pages){
+        toast(`PDFを作成中… ${++cnt} / ${total}`);
+        host.querySelector('#pdfPage').innerHTML=html;
+        for(const pg of host.querySelectorAll('#pdfPage .sp,#pdfPage .tp')){
+          const cv=await window.html2canvas(pg,{scale:2.5,backgroundColor:'#ffffff',logging:false});
+          if(!first)doc.addPage('a4','landscape');first=false;// 縦が長いページ（人数が多い部署）は、縦横比を保ったまま縮小してA4横1枚に収める
+          let pw=297,ph=297*cv.height/cv.width;if(ph>210){pw=pw*210/ph;ph=210}
+          doc.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',(297-pw)/2,0,pw,ph);
+        }
       }
+      doc.save(j.name);
     }
     host.remove();
-    const name=`勤務表_${mk.replace('-','')}_${org==='*'?'全部署':orgLabel()}.pdf`;doc.save(name);toast(name+' を作成しました');
+    toast(jobs.map(j=>j.name).join('、')+' を作成しました');
   }catch(err){toast('PDFを作成できませんでした：'+err.message)}
+}
+// とうふ工房：載せる人の確認（並び順は固定なので、うまく当てはまらなかった人だけ知らせる）
+function tofuEditor(o,cfg){
+  const w=[];if(cfg.missing.length)w.push(`見つからなかった名前：${cfg.missing.map(esc).join('、')}`);
+  if(cfg.none.length)w.push(`どちらの表にも入っていない人：${cfg.none.map(m=>esc(m.name)).join('、')}`);
+  return `${w.length?`<div class="tfwarn">${w.join('<br>')}</div>`:''}`;
 }
 $('#btnPdf').onclick=()=>{
   if(gridRO())return;
-  const list=orgList(org);
+  const list=orgList(org),tofus=list.filter(isTofu),others=list.filter(o=>!isTofu(o));
+  const cfgs={};tofus.forEach(o=>cfgs[o]=tofuCfg(o));
   const grp=o=>{const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no));org=keep;const off=pdfOff(o);
     return `${list.length>1?`<div class="small" style="font-weight:700;margin-top:8px">${esc(shortOrg(o))}</div>`:''}${ms.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="pdfM" data-o="${esc(o)}" value="${esc(m.no)}" ${off.has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`};
-  showModal(`<h2>配布用PDF</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけを載せます。この選択は部署ごとに覚えて、次の月にも使います。</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="pq" data-q="all">全員</button><button type="button" class="pq" data-q="none">全員はずす</button><button type="button" class="pq" data-q="jp">日本人だけ</button><button type="button" class="pq" data-q="fr">外国人だけ</button></div>
-    <div style="max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${list.map(grp).join('')}</div>
+  showModal(`<h2>配布用PDF</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。${others.length?'チェックを入れた人だけを載せます。この選択は部署ごとに覚えて、次の月にも使います。':''}</p>
+    ${others.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="pq" data-q="all">全員</button><button type="button" class="pq" data-q="none">全員はずす</button><button type="button" class="pq" data-q="jp">日本人だけ</button><button type="button" class="pq" data-q="fr">外国人だけ</button></div>
+    <div style="max-height:${tofus.length?220:380}px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${others.map(grp).join('')}</div>`:''}
+    ${tofus.length?`<div class="tfwhich"><div class="tfh">どの表を出力しますか？</div><div class="tfopts">${[['both','両方（女性・男性）'],...TOFU_DEF.map(d=>[d.name,d.name+'の表だけ'])].map(([v,l],i)=>`<label class="${i?'':'on'}"><input type="radio" name="tfw" value="${esc(v)}" ${i?'':'checked'}> ${esc(l)}</label>`).join('')}</div></div>`:''}
+    ${tofus.map(o=>tofuEditor(o,cfgs[o])).join('')}
     <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" id="pdfGo">PDFを作成</button><button id="pdfCancel">キャンセル</button></div>`);
   document.querySelectorAll('.pq').forEach(b=>b.onclick=()=>document.querySelectorAll('.pdfM').forEach(c=>{const q=b.dataset.q;c.checked=q==='all'||(q!=='none'&&natOf(c.value)===q)}));
+  $('#modal').onchange=e=>{if(e.target.name==='tfw')document.querySelectorAll('.tfopts label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked))};
   $('#pdfCancel').onclick=closeModal;
   $('#pdfGo').onclick=()=>{
-    S.pdfOff=S.pdfOff||{};list.forEach(o=>S.pdfOff[o]=[]);
+    const which=(document.querySelector('input[name=tfw]:checked')||{}).value||'both';
+    const any=[...document.querySelectorAll('.pdfM')].some(c=>c.checked)||tofus.some(o=>cfgs[o].sheets.some(s=>s.nos.length&&(which==='both'||s.name===which)));
+    if(!any){toast('1人以上選んでください');return}
+    S.pdfOff=S.pdfOff||{};others.forEach(o=>S.pdfOff[o]=[]);
     document.querySelectorAll('.pdfM').forEach(c=>{if(!c.checked)S.pdfOff[c.dataset.o].push(c.value)});
-    save();
-    if(![...document.querySelectorAll('.pdfM')].some(c=>c.checked)){toast('1人以上選んでください');return}
-    closeModal();makePdf(list);
+    save();closeModal();makePdf(list,which);
   };
 };
 
@@ -1505,7 +1631,7 @@ function setMode(m){if(!Net.admin)m='genba';mode=m;S.ui.mode=m;save();document.b
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function setNat(v){nat=v;S.ui.nat=v;save();sel=null;render();renderSide()}
 $('#g').addEventListener('click',e=>{const b=e.target.closest('#natSeg button');if(b)setNat(b.dataset.nat)});
-nat=['all','jp','fr'].includes(S.ui.nat)?S.ui.nat:'all';
+nat=['all','jp','fr','女性','男性'].includes(S.ui.nat)?S.ui.nat:'all';
 $('#showFx').checked=!!S.ui.showFixed;
 $('#showFx').onchange=e=>{S.ui.showFixed=e.target.checked;save();sel=null;render()};
 $('#modeSeg').style.display=Net.admin?'':'none';
