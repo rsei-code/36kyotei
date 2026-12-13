@@ -759,7 +759,7 @@ function cellHTML(m,d,H){
   if(evs)title+='\n【イベント】'+evs.join('、');
   return `<td class="${cls} ${w===6?'sat':w===0?'sun':''} ${H.has(d)&&!ci?'hd':''} ${bad?'bad':''} ${w6?'w6':''} ${evs?'ev':''}" style="${style}" title="${esc(title)}" tabindex="-1" data-no="${esc(m.no)}" data-d="${d}">${inner}</td>`;
 }
-function stats(no){let ot=0,hw=0;for(let d=1;d<=nd();d++){const v=cell(no,d),K=kindById(v[0]);ot+=+v[1]||0;if(K&&v[6]&&!v[2])hw+=hkHours(v,K);else hw+=+v[4]||0}const r2=x=>Math.round(x*100)/100;return Object.assign(counts(no,mk),{ot:r2(ot),hw:r2(hw)})}
+function stats(no){let ot=0,hw=0;for(let d=1;d<=nd();d++){const v=cell(no,d),K=kindById(v[0]);ot+=+v[1]||0;if(K&&v[6]&&!v[2])hw+=hkHours(v,K)}const r2=x=>Math.round(x*100)/100;return Object.assign(counts(no,mk),{ot:r2(ot),hw:r2(hw)})}
 // 労働日数（年休の日も含む）と法定休日数。未入力の日はCSVと同じ扱い（日曜＝法定休日）
 function counts(no,k){
   const N=ndOf(k),[y,mo]=k.split('-').map(Number);let w=0,h=0,lv=0;
@@ -801,10 +801,10 @@ function render(){
         h+=`<td class="mmc ${H.has(d)?'hd':''}" data-no="${esc(m.no)}" data-d="${d}"><textarea class="memo" ${gridRO()?'readonly':''} data-no="${esc(m.no)}" data-d="${d}" aria-label="${esc(m.label)} ${d}日 業務メモ" title="${esc(v[5]||m.label+'さんの業務内容')}">${esc(v[5]||'')}</textarea></td>`}
       h+='<td colspan="3" class="sumfill"></td></tr>';
     }else if(showOt){
-      // 残業時間は勤務の日だけ、休出時間は休日だけ入力できる
-      // 勤務の日は残業時間、休日は休出時間を入れる（年休の日は入れない）
+      // 勤務の日は残業時間、休日出勤（休出）の日は休出時間を入れる。
+      // シフトのない休日・年休の日は入れられない（休日出勤は、シフトを入れて「休出」にしたときだけ）
       h+=`<tr class="ot mb ${devCls}"><th class="nm">残業・休出（時間）</th>`;
-      for(let d=1;d<=N;d++){const v=cell(m.no,d),K=kindById(v[0]),f=K?(v[2]||v[6]?'':'ot'):'hw';
+      for(let d=1;d<=N;d++){const v=cell(m.no,d),K=kindById(v[0]),f=K&&!v[2]&&!v[6]?'ot':'';
         // 休日出勤の日：シフトの時刻から自動で入れた時間を出し、手で直すこともできる（空にすると自動に戻る）
         if(K&&v[6]&&!v[2]){const auto=hkAuto(K),man=(v[4]??'')!=='';
           h+=`<td class="${H.has(d)?'hd':''}"><input class="oti hw hkx ${man?'man':''}" ${gridRO()?'readonly':''} inputmode="decimal" data-f="hk" data-no="${esc(m.no)}" data-d="${d}" value="${esc(man?v[4]:auto)}" title="休日出勤の時間（自動 ${auto}時間${man?'・手で変更済み':''}）。直すときは数字を入れる。空にすると自動に戻る" aria-label="${esc(m.label)} ${d}日 休出時間"></td>`;continue}
@@ -983,8 +983,9 @@ function oClear(){oset=new Set();oanc=null;markOsel()}
 // 選んだ欄の左上（いちばん上の人・いちばん左の日）
 function oTopLeft(){const L=oselList();if(!L.length)return null;const ids=otIds();let i=Infinity,d=Infinity;L.forEach(([no,dd])=>{i=Math.min(i,ids.indexOf(no));d=Math.min(d,dd)});return {no:ids[i],d}}
 // その日の種類に合わせて時間を入れる（勤務の日＝残業、休日＝休出、休出の日＝休出の時間。年休の日は入れない）
-function setHrs(no,d,val){const cur=cell(no,d),K=kindById(cur[0]);if(cur[2])return false;
-  if(K&&cur[6]){if(val!==''&&val===hkAuto(K))val='';put(no,d,undefined,undefined,undefined,val)}else if(K)put(no,d,undefined,val);else put(no,d,undefined,undefined,undefined,val);return true}
+// シフトのない休日には入れない（休日出勤は、シフトを入れて「休出」にしたマスだけ）
+function setHrs(no,d,val){const cur=cell(no,d),K=kindById(cur[0]);if(cur[2]||!K)return false;
+  if(cur[6]){if(val!==''&&val===hkAuto(K))val='';put(no,d,undefined,undefined,undefined,val)}else put(no,d,undefined,val);return true}
 const normNum=x=>String(x).trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 // コピーする文字（選んだ範囲を、タブと改行で区切った表にする。選んでいないマスは空欄）
 function oCopyText(t){const L=oselList();if(L.length<2)return t?t.value:'';const ids=otIds();
@@ -998,7 +999,7 @@ function oPaste(txt,start){
   const L=oselList();let n=0,skip=0,bad=0;
   if(!/[\t\n]/.test(txt)&&L.length>1){const v=normNum(txt);if(v!==''&&(isNaN(+v)||+v<0||+v>=24)){toast('時間は0〜24の数字で入れてください');return}
     const val=v===''||+v===0?'':+v;begin();L.forEach(([no,d])=>{if(setHrs(no,d,val))n++;else skip++});end();
-    toast(`選んだ ${n}か所に${val===''?'空欄':val+'時間'}を貼り付けました`+(skip?`（年休の日 ${skip}か所は飛ばしました）`:''));return}
+    toast(`選んだ ${n}か所に${val===''?'空欄':val+'時間'}を貼り付けました`+(skip?`（年休・休日の ${skip}か所は飛ばしました）`:''));return}
   const ids=otIds();let i=ids.indexOf(start.no);const d0=start.d;
   begin();
   for(const r of txt.split('\n')){
@@ -1007,7 +1008,7 @@ function oPaste(txt,start){
       if(isNaN(+v)||+v<0||+v>=24){bad++;return}
       if(setHrs(no,d,+v===0?'':+v))n++;else skip++});
   }
-  end();toast(`${n}か所に貼り付けました`+(skip?`（年休の日 ${skip}か所は飛ばしました）`:'')+(bad?`（数字でない・24以上の ${bad}か所は飛ばしました）`:''));
+  end();toast(`${n}か所に貼り付けました`+(skip?`（年休・休日の ${skip}か所は飛ばしました）`:'')+(bad?`（数字でない・24以上の ${bad}か所は飛ばしました）`:''));
 }
 g.addEventListener('pointerdown',e=>{const t=e.target.closest('input.oti');if(!t){if(oset.size)oClear();return}
   if(e.button===2){if(!oset.has(oKey(oPos(t)))){oset=new Set([oKey(oPos(t))]);oanc=oPos(t);markOsel()}return}   // 右クリックは、選んだ範囲の中ならそのまま
@@ -1052,7 +1053,7 @@ g.addEventListener('change',e=>{
   let val=v===''||+v===0?'':+v;
   // 複数の欄を選んでいるときは、選んだ欄すべてに同じ時間を入れる
   {const L=oselList();if(L.length>1&&L.some(([no,d])=>no===t.dataset.no&&d===+t.dataset.d)){let n=0,sk=0;begin();L.forEach(([no,d])=>{if(setHrs(no,d,val))n++;else sk++});end();
-    toast(`選んだ ${n}か所に${val===''?'空欄':val+'時間'}を入れました`+(sk?`（年休の日 ${sk}か所は飛ばしました）`:''));return}}
+    toast(`選んだ ${n}か所に${val===''?'空欄':val+'時間'}を入れました`+(sk?`（年休・休日の ${sk}か所は飛ばしました）`:''));return}}
   // 休日出勤の時間：自動の値と同じなら手入力の印は付けない（シフトを変えたら自動に戻る）
   if(f==='hk'){const K=kindById(cur[0]);if(K&&val!==''&&+val===hkAuto(K))val='';begin();put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);end();return}
   begin();if(f==='hw')put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);else put(t.dataset.no,+t.dataset.d,undefined,val);end();
@@ -1145,8 +1146,8 @@ function rowsFor(m,from,to){
       // 休出の時間を手で変えた日は、自動の時間との差だけ予定終了時刻をずらす（例：8:00-17:00で10時間 → 8:00-19:00）
       const dm=Math.round((hkHours(v,K)-hkAuto(K))*60),e2=tm(K.e)+dm;if(dm&&tm(K.s)!=null&&tm(K.e)!=null&&e2>tm(K.s))r[8]=ft(e2)}   // 休日出勤：休日のまま予定時刻を入れ、勤務処理を「休出」にする
     else if(K){r[5]='労働日';r[7]=csvT(K.s);r[8]=csvT(K.e);r[11]=K.b;if(v[2])r[18]=v[2];
-      // 外国人（5000番以降）は、残業時間があれば「定時の終了＋残業時間」を後残業終了予定時刻に入れる（例：17:00＋2時間＝19:00）
-      else if((natOf(m.no)==='fr'||S.opt.ot)&&+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
+      // 残業時間があれば「定時の終了＋残業時間」を後残業終了予定時刻に入れる（例：17:00＋2時間＝19:00）。日本人・外国人とも同じ
+      else if(+v[1]>0&&tm(K.e)!=null)r[10]=ft(tm(K.e)+Math.round(+v[1]*60))}
     else r[5]=v[0]==='法'?'法定休日':v[0]==='所'?'所定休日':offFor(m.no,mk,d)==='法'?'法定休日':'所定休日';
     out.push(r);
   }
@@ -1422,7 +1423,7 @@ function sheetHTML(o){
     h+=`<tr style="height:${rowH}px"><td class="nm" rowspan="2"><div>${esc(m.name)}</div><small>${esc(m.no)}</small></td>`;
     for(let d=1;d<=N;d++){
       // その日の残業＋休日出勤の時間（休出のマスはシフトの実働時間を足す）
-      const v=cell(m.no,d),K=kindById(v[0]),w=dow(d),we=w===0||w===6||H.has(d);let o2=(+v[1]||0)+(K&&v[6]&&!v[2]?0:(+v[4]||0));
+      const v=cell(m.no,d),K=kindById(v[0]),w=dow(d),we=w===0||w===6||H.has(d);let o2=+v[1]||0;
       let main='',cls=we?'we':'';
       let st='';
       if(K){if(v[2]){min+=workMin(K);main='<div class="l pl">年休</div>';cls+=' pd'}else{if(v[6])o2+=hkHours(v,K);else min+=workMin(K);main=`<div class="l">${hh(tm(K.s))}</div><div class="e">${hh(tm(K.e))}</div>`+(v[6]?'<span class="hq">休出</span>':'');st=`background:${colT(tm(K.s),tm(K.e))}`}}
@@ -1525,7 +1526,7 @@ function tofuPage(o,sheet,days,cfg){
       if(K&&v[2]){body=`<span class="r">${esc(/時間|半/.test(v[2])?v[2]:'年休')}</span>`+(memo?`<span>／${memo}</span>`:'')}
       else if(K){t=ft(tm(K.s))+'～'+ft(tm(K.e))+(+v[1]>0&&!v[6]?`（残業${+v[1]}h）`:'');tst=`background:${kColor(K,o)}`;
         body=v[6]?`<span class="r">${v[6]==='法'?'法定休':'所定休'}/休出</span>${memo}`:memo}
-      else{const off=v[0]==='法'||v[0]==='所'?v[0]:offFor(no,x.k,x.d);body=`<span class="r">${off==='法'?'法定休':'所定休'}${+v[4]?'/休出':''}</span>`+(memo?`<span>／${memo}</span>`:'')}
+      else{const off=v[0]==='法'||v[0]==='所'?v[0]:offFor(no,x.k,x.d);body=`<span class="r">${off==='法'?'法定休':'所定休'}</span>`+(memo?`<span>／${memo}</span>`:'')}
       ts+=`<td style="${tst}">${t}</td>`;mn+=`<td>${body}</td>`;
     }
     h+=`<tr class="ts"><td class="nm ${lab.length>9?'xl':lab.length>6?'lg':''}" rowspan="2">${esc(lab)}</td>${ts}</tr><tr class="mn" style="height:${rowH-13}px">${mn}</tr>`;
