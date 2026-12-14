@@ -257,6 +257,13 @@ a.appLink .arw{font-size:15px;margin-left:1px}
 .form .err{color:var(--critical);font-size:13px;min-height:20px;margin-top:8px}
 .mailPrev{max-height:55vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:10px 0 14px}
 .mailPrev table td{vertical-align:top}
+.mailPrev th{cursor:default}
+.mailPrev .ck{width:44px;text-align:center}
+.mailPrev input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
+.mailPrev input[type=checkbox]:disabled{cursor:not-allowed;opacity:.5}
+.mailPrev tbody tr.pick{cursor:pointer}
+.mailPrev tbody tr.off td{color:var(--muted)}
+#mmSend:disabled{opacity:.45;cursor:default;filter:none}
 .mailPrev details summary{cursor:pointer;color:var(--accent);font-size:12px}
 .mailPrev .mailHtml{margin:6px 0 2px;max-width:640px;color:#222}
 .mailPrev pre{white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.6;background:var(--surface-2);border-radius:6px;padding:10px 12px;margin:6px 0 2px;max-width:640px}
@@ -708,15 +715,38 @@ async function askReportMail(month,errs){
     showModal(`<h2>メール配信</h2>${errHtml}<p class="small">管理者マスタの「メール配信」にチェックが入っている人がいないため、メールは送りません。</p><button id="mmClose">閉じる</button>`);
     $('#mmClose').onclick=close;return;
   }
-  const rows=pv.mails.map(m=>`<tr><td>${esc(m.name)}<div class="small">${esc(m.to)}</div></td><td>${m.role==='人事'?'全社':'担当部署'}</td><td>${esc(m.subject)}<details><summary>文面を見る</summary>${m.html?`<div class="mailHtml">${m.html}</div>`:`<pre>${esc(m.body)}</pre>`}</details></td></tr>`).join('');
+  // 送る人を選べるのは、サーバー（Apps Script）が宛先の絞り込みに対応しているときだけ（canSelect:true を返す）
+  // 対応していないサーバーに宛先を渡すと無視されて全員に届いてしまうため、その場合はチェックを操作できないようにする
+  const can=!!pv.canSelect;
+  const rows=pv.mails.map((m,i)=>`<tr class="${can?'pick':''}"><td class="ck"><input type="checkbox" data-mm="${i}" checked ${can?'':'disabled'} aria-label="${esc(m.name)}に送る"></td><td>${esc(m.name)}<div class="small">${esc(m.to)}</div></td><td>${m.role==='人事'?'全社':'担当部署'}</td><td>${esc(m.subject)}<details><summary>文面を見る</summary>${m.html?`<div class="mailHtml">${m.html}</div>`:`<pre>${esc(m.body)}</pre>`}</details></td></tr>`).join('');
   showModal(`<h2>${mlabel(month)}の状況をメールで送りますか？</h2>${errHtml}
-    <p class="small" style="margin:6px 0 0">「メール配信」にチェックがある ${pv.mails.length}名に送ります。人事には全社、現場管理者には担当部署の状況が届きます。</p>
-    <div class="mailPrev"><table><thead><tr><th>宛先</th><th>内容</th><th>件名</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small" style="margin:6px 0 0">「メール配信」にチェックがある ${pv.mails.length}名が候補です。${can?'送らない人はチェックを外してください。':''}人事には全社、現場管理者には担当部署の状況が届きます。</p>
+    ${can?'':'<div class="alert" style="margin:8px 0 0">送る人を選ぶには、サーバー（Apps Script）側の更新が必要です。いまは候補の全員に送ります。</div>'}
+    <div class="mailPrev"><table><thead><tr><th class="ck"><input type="checkbox" id="mmAll" checked ${can?'':'disabled'} title="すべて選択／解除" aria-label="すべて選択"></th><th>宛先</th><th>内容</th><th>件名</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div style="display:flex;gap:8px"><button class="primary" id="mmSend">${pv.mails.length}名に送信する</button><button id="mmSkip">今回は送らない</button></div>`,true);
+  const boxes=[...$$('#modal input[data-mm]')];
+  const chosen=()=>boxes.filter(c=>c.checked).map(c=>pv.mails[+c.dataset.mm]);
+  const upd=()=>{
+    const n=chosen().length,all=$('#mmAll'),b=$('#mmSend');
+    boxes.forEach(c=>c.closest('tr').classList.toggle('off',!c.checked));
+    all.checked=n===boxes.length;all.indeterminate=n>0&&n<boxes.length;
+    b.disabled=!n;b.textContent=n?`${n}名に送信する`:'送る人を選んでください';
+  };
+  if(can){
+    boxes.forEach(c=>c.onchange=upd);
+    $('#mmAll').onchange=e=>{boxes.forEach(c=>c.checked=e.target.checked);upd()};
+    // 行のどこを押してもチェックを切り替え（文面の開閉・チェック欄そのものは除く）
+    $$('#modal .mailPrev tbody tr').forEach(tr=>tr.addEventListener('click',e=>{
+      if(e.target.closest('input,details,a'))return;
+      const c=tr.querySelector('input[data-mm]');c.checked=!c.checked;upd();
+    }));
+  }
   $('#mmSkip').onclick=close;
   $('#mmSend').onclick=async()=>{
+    const sel=chosen();if(!sel.length)return;
+    const targets=can?sel.map(m=>m.no):undefined;   // 社員番号で指定（同じメールアドレスの人が2行あっても区別できる）
     close();busy(true,'メールを送信中…');
-    try{const r=await api('sendReportMail',token,month,false);busy(false);
+    try{const r=await api('sendReportMail',token,month,false,targets);busy(false);
       const ng=(r.failed||[]).map(f=>f.name+'（'+f.error+'）');
       if(ng.length) showModal(`<h2>メール配信</h2><p>${r.sent}名に送信しました。次の方には送れませんでした。</p><p class="small">${ng.map(esc).join('<br>')}</p><button id="mmClose">閉じる</button>`),$('#mmClose').onclick=close;
       else toast(`${r.sent}名にメールを送信しました`);
@@ -1469,4 +1499,3 @@ function confirmBox(title,msg,okLabel){
 </script>
 </body>
 </html>
-
