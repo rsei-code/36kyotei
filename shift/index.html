@@ -337,7 +337,7 @@ details>summary{cursor:pointer}
       <label>イベント<input type="text" id="evName" list="evList" placeholder="例：技能検定/Skill Test"></label>
       <datalist id="evList"></datalist>
       <label>日付<input type="date" id="evFrom"></label>
-      <label>〜（期間のとき）<input type="date" id="evTo"></label>
+      <label>〜（期間のとき・月をまたいでも可）<input type="date" id="evTo"></label>
       <label>時間<input type="text" id="evTime" placeholder="例：8:00-17:00"></label>
       <button id="evAdd" class="primary">追加</button>
     </div>
@@ -1370,15 +1370,20 @@ function renderEvents(){
   $('#evWho').innerHTML=(ms.length?'':'<option value="">（この部署に外国人はいません）</option>')+ms.map(m=>`<option value="${esc(m.no)}">${esc(m.name)}（${esc(m.no)}）</option>`).join('');
   $('#evList').innerHTML=EV_PRESET.map(x=>`<option value="${esc(x)}">`).join('');
   const first=mk+'-01',last=mk+'-'+String(nd()).padStart(2,'0');
-  ['#evFrom','#evTo'].forEach(s=>{$(s).min=first;$(s).max=last});if(!$('#evFrom').value||$('#evFrom').value<first||$('#evFrom').value>last)$('#evFrom').value=first;
+  // 日付は月をまたいでも入れられる（表示中の月に限らない）。月を切り替えたときだけ、日付をその月の1日にそろえる
+  $('#evFrom').min=MIN_MK+'-01';$('#evFrom').removeAttribute('max');$('#evTo').removeAttribute('max');
+  if(renderEvents.mk!==mk||!$('#evFrom').value){renderEvents.mk=mk;$('#evFrom').value=first;$('#evTo').value=''}
+  $('#evTo').min=$('#evFrom').value||first;
   const nm=no=>(S.members.find(m=>m.no===no)||{}).name||no;
   const L=eventsFor(org,mk).filter(e=>natOf(e.no)==='fr');
   $('#evBody').innerHTML=L.map(e=>`<tr><td>${esc(nm(e.no))}</td><td>${esc(e.ev)}</td><td>${esc(evDateLabel(e))}</td><td>${esc(e.time||'')}</td><td><button type="button" class="evDel" data-id="${esc(e.id)}" style="padding:2px 8px;font-size:12px">削除</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">この月のイベントはありません</td></tr>';
 }
+$('#evFrom').addEventListener('change',()=>{const f=$('#evFrom').value;$('#evTo').min=f;if($('#evTo').value&&$('#evTo').value<f)$('#evTo').value=''});
 $('#evAdd').onclick=()=>{
   const no=$('#evWho').value,ev=$('#evName').value.trim(),from=$('#evFrom').value,to=$('#evTo').value,time=$('#evTime').value.trim();
   if(!no||!ev||!from){toast('氏名・イベント・日付を入れてください');return}
   if(to&&to<from){toast('期間の終わりは、始まりより後の日にしてください');return}
+  if(from<MIN_MK+'-01'){toast('2026年11月より前の日付は入れられません');return}
   S.events.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),no,ev,from,to:to&&to!==from?to:'',time});
   save();$('#evName').value='';$('#evTo').value='';$('#evTime').value='';render();renderEvents();toast('イベントを追加しました');
 };
