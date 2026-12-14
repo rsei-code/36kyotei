@@ -521,6 +521,7 @@ table.wk{width:max-content;font-size:12px}
         <label for="lNo">社員番号</label><input id="lNo" name="username" inputmode="numeric" autocomplete="username" required>
         <label for="lPw">パスワード</label><input id="lPw" name="password" type="password" autocomplete="current-password" required>
         <label class="keep"><input type="checkbox" id="lKeep"> 社員番号を保持する</label>
+        <label class="keep"><input type="checkbox" id="lRem"> ログインしたままにする（30日・自分のPCだけで使ってください）</label>
         <div class="err" id="lErr"></div>
         <button class="primary lbtn" id="lBtn" type="submit">ログイン</button>
       </form>
@@ -574,7 +575,7 @@ function applyData(d){
   user=d.user;conf=Object.assign({},DEFAULT_CONF,d.conf);companyAvg=d.companyAvg||{};lastUpdate=d.lastUpdate||null;store={months:d.months||{}};
   dayCache={};fillConf();render();
 }
-function showLogin(msg){isAdmin=false;document.body.dataset.mode='genba';ssDel();token=null;user=null;store={months:{}};results=[];curMonth=null;try{render()}catch(e){}$('#login').style.display='flex';$('#lErr').textContent=msg||'';$('#lErr').style.color=msg==='ログアウトしました。'?'#52514e':'';$('#lPw').value='';$('#modalBg').style.display='none';let kept=null;try{kept=localStorage.getItem('k36_no')}catch(e){}$('#lKeep').checked=!!kept;$('#lNo').value=kept||'';setTimeout(()=>(kept?$('#lPw'):$('#lNo')).focus(),50)}
+function showLogin(msg){isAdmin=false;document.body.dataset.mode='genba';ssDel();token=null;user=null;store={months:{}};results=[];curMonth=null;try{render()}catch(e){}$('#login').style.display='flex';$('#lErr').textContent=msg||'';$('#lErr').style.color=msg==='ログアウトしました。'?'#52514e':'';$('#lPw').value='';$('#modalBg').style.display='none';let kept=null;try{kept=localStorage.getItem('k36_no')}catch(e){}$('#lKeep').checked=!!kept;try{$('#lRem').checked=localStorage.getItem('k36_rem')==='1'}catch(e){}$('#lNo').value=kept||'';setTimeout(()=>(kept?$('#lPw'):$('#lNo')).focus(),50)}
 // ログインはシフト作成と共通（同じ rsei-code.github.io の中で共有）。片方でログインすれば、もう片方もパスワードなしで開ける
 const TOKEN_KEY='masuda_token';
 function ssGet(){try{return localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem('k36_token')}catch(e){return null}}
@@ -603,7 +604,7 @@ async function afterLogin(res){
 let loginSlowT=null;
 function loginBusy(msg){
   const b=$('#lBtn');clearTimeout(loginSlowT);
-  ['#lNo','#lPw','#lKeep'].forEach(x=>$(x).disabled=!!msg);
+  ['#lNo','#lPw','#lKeep','#lRem'].forEach(x=>$(x).disabled=!!msg);
   if(msg){
     b.disabled=true;b.innerHTML='<i class="spin"></i>'+esc(msg);
     loginSlowT=setTimeout(()=>{const e=$('#lErr');if(!e.textContent){e.style.color='#52514e';e.textContent='通信に時間がかかっています。そのままお待ちください。'}},5000);
@@ -1442,7 +1443,8 @@ $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();$('#lErr').textContent='';
   const no=$('#lNo').value.trim(),pw=$('#lPw').value;if(!no||!pw)return;
   loginBusy('ログイン中…');
-  try{const res=await api('login',no,pw);try{if($('#lKeep').checked)localStorage.setItem('k36_no',no);else localStorage.removeItem('k36_no')}catch(e){}await afterLogin(res)}
+  const rem=$('#lRem').checked;
+  try{const res=await api('login',no,pw,null,rem);try{if($('#lKeep').checked)localStorage.setItem('k36_no',no);else localStorage.removeItem('k36_no');if(rem)localStorage.setItem('k36_rem','1');else localStorage.removeItem('k36_rem')}catch(e){}await afterLogin(res)}
   catch(err){loginBusy(null);$('#lErr').style.color='';$('#lErr').textContent=err.message}
 });
 function askAdmin(){
