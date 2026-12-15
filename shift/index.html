@@ -158,13 +158,9 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .g input.oti.hw,.g input.oti.ot{color:var(--critical)}
 .g td.sum.s3{color:var(--critical)}
 .g input.oti{width:34px;height:20px;border:0;border-bottom:1px dashed var(--muted);border-radius:0;background:transparent;text-align:center;font:600 11px/1 inherit;font-family:inherit;color:var(--ink);padding:0}
-.g tr.dev td.c{box-shadow:inset 0 0 0 999px rgba(208,59,59,.22)}
-.g tr.dev td.c.sel{box-shadow:inset 0 0 0 999px rgba(208,59,59,.22),inset 0 0 0 2px var(--ink)}
-.g tr.dev td:not(.c):not(.sum),.g tr.dev td.sumfill{background:var(--critical-bg)}
+/* 労働日数・法定休日数が基準とずれている人：赤くするのは名前の欄と、ずれている日数の欄だけ（とうふ工房の画面と同じ） */
 .g tr.dev th.nm{background:var(--critical);color:#fff}.g tr.dev th.nm .k{color:#fff}.g tr.dev th.nm .warn{color:#fff}
-.g tr.dev .sum{background:var(--critical);color:#fff}
 .g td.c.w6{box-shadow:inset 0 4px 0 #e67700,inset 0 -4px 0 #e67700,inset 0 0 0 999px rgba(255,146,0,.55);color:#4a2500}
-.g tr.dev td.c.w6{box-shadow:inset 0 4px 0 #e67700,inset 0 -4px 0 #e67700,inset 0 0 0 999px rgba(255,146,0,.6)}
 .g td.c.w6.sel{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 999px rgba(255,146,0,.55)}
 .w6tag{margin-left:6px;font-size:10px;background:#f08c00;color:#fff;border-radius:3px;padding:0 4px}
 .w6bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff1dc;border:2px solid #f08c00;color:#7a4300;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px}
@@ -860,14 +856,14 @@ function render(){
     h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td>${isTofu(m.org)?'<td class="sum s3"></td>':`<td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(Math.round((s.ot+s.hw)*100)/100)||''}</td>`}</tr>`;
     if(isTofu(m.org)){
       // とうふ工房：その人のその日の業務内容（例：社食、惣菜、とうふ/油揚げ）
-      h+=`<tr class="mm tf2 ${devCls}"><th class="nm mlab" title="${esc(m.label)}さんの、その日の業務メモ">メモ欄</th>`;
+      h+=`<tr class="mm tf2"><th class="nm mlab" title="${esc(m.label)}さんの、その日の業務メモ">メモ欄</th>`;
       for(let d=1;d<=N;d++){const v=cell(m.no,d);
         h+=`<td class="mmc ${H.has(d)?'hd':''}" data-no="${esc(m.no)}" data-d="${d}"><textarea class="memo" ${gridRO()?'readonly':''} data-no="${esc(m.no)}" data-d="${d}" aria-label="${esc(m.label)} ${d}日 業務メモ" title="${esc(v[5]||m.label+'さんの業務内容')}">${esc(v[5]||'')}</textarea></td>`}
       h+='<td colspan="3" class="sumfill"></td></tr>';
     }else if(showOt){
       // 勤務の日は残業時間、休日出勤（休出）の日は休出時間を入れる。
       // シフトのない休日・年休の日は入れられない（休日出勤は、シフトを入れて「休出」にしたときだけ）
-      h+=`<tr class="ot mb ${devCls}"><th class="nm">残業・休出（時間）</th>`;
+      h+=`<tr class="ot mb"><th class="nm">残業・休出（時間）</th>`;
       for(let d=1;d<=N;d++){const v=cell(m.no,d),K=kindById(v[0]),f=K&&!v[2]&&!v[6]?'ot':'';
         // 休日出勤の日：シフトの時刻から自動で入れた時間を出し、手で直すこともできる（空にすると自動に戻る）
         if(K&&v[6]&&!v[2]){const auto=hkAuto(K),man=(v[4]??'')!=='';
