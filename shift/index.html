@@ -280,6 +280,7 @@ table.f{border-collapse:collapse;width:100%}
 .g td .hwh{font-size:11px;font-weight:700;color:var(--critical)}
 #omenu{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column;min-width:180px}
 #omenu button{border:0;background:none;text-align:left;padding:7px 10px;font-size:13px;display:flex;justify-content:space-between;gap:12px;border-radius:5px}#omenu button:hover{background:var(--surface-2)}#omenu kbd{font:11px system-ui;color:var(--muted)}
+.g textarea.msel{background:rgba(42,120,214,.16)!important;box-shadow:inset 0 0 0 1px var(--accent)}
 .g input.oti.osel{background:rgba(42,120,214,.2);box-shadow:inset 0 0 0 1px var(--accent)}
 .g input.oti.hkx{font-weight:800;border-bottom-style:dotted}.g input.oti.hkx.man{background:var(--warning-bg);border-bottom:1px solid var(--critical)}
 .pal .cur.hw{background:#c92a2a}
@@ -798,7 +799,8 @@ let brush='SEL',sel=null,painting=false,hist=[],group=null,issues={},week6={};
 let tofuWk=null;   // とうふ工房の画面で表示中の週（tofuScreenWeeks の番号）
 // 別の月（週が月をまたぐとき）のマスを、その月を表示中として操作する
 function atMk(k,fn){const keep=mk;mk=k||keep;try{return fn()}finally{mk=keep}}
-let oset=new Set(),oanc=null,odrag=false;   // 残業・休出の欄の複数選択（oset＝選んだマス「番号|日」、oanc＝起点）
+let oset=new Set(),oanc=null,odrag=false;
+let mset=new Set(),manc=null,mdrag=false,mKeep=false;   // 業務メモ・製造出荷メモの複数選択（mset＝選んだ欄「行,列」）   // 残業・休出の欄の複数選択（oset＝選んだマス「番号|日」、oanc＝起点）
 function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   // 「ボタン非表示」のシフトでも、k.btnOrgs に入っている部署では入力ボタンに出す
@@ -861,6 +863,7 @@ function tofuTarget(no,k){
   return TOFU_STD.has(no)?{w:wd,h:sun}:{w:N-10,h:sun};
 }
 function render(){
+  if(!mKeep){mset=new Set();manc=null}
   shadeCache={};if(!NATS().some(x=>x[0]===nat))nat='all';   // 部署を変えて、使えない絞り込みになったら全員に戻す
   computeIssues();buildEvMap();renderPal();
   const N=nd(),H=holSet(),ms=members(false),showOt=true;
@@ -872,7 +875,7 @@ function render(){
     $('#g').innerHTML=tofuGrid(ms,natSegHTML);
     if(sel){const c=cellEl(sel.no,sel.d,sel.k,sel.idx);if(c)c.classList.add('sel')}
     $('#btnUndo').disabled=!hist.length;$('#btnRedo').disabled=!redo.length;
-    renderW6();return;
+    renderW6();markMsel();return;
   }
   $('#tfWeeks').innerHTML='';
   let h=`<thead><tr><th class="nm"><div class="nmh"><span>氏名</span><span class="seg xs" id="natSeg" role="group" aria-label="表示する人">${NB.map(([v,l,ti])=>`<button type="button" data-nat="${v}" class="${nat===v?'on':''}" ${ti?`title="${ti}"`:''}>${l}</button>`).join('')}</span></div></th>`;
@@ -918,7 +921,7 @@ function render(){
   $('#g').innerHTML=h+'</tfoot>';
   if(sel){const c=cellEl(sel.no,sel.d);if(c)c.classList.add('sel')}
   $('#btnUndo').disabled=!hist.length;$('#btnRedo').disabled=!redo.length;
-  renderW6();markOsel();
+  renderW6();markOsel();markMsel();
 }
 /* ===== とうふ工房：紙の勤務表と同じ形（日曜始まりの1週間・女性/男性の表ごと） =====
    マスの上の細い段にシフト（押すと入力ボタンのシフトが入る）、下の大きい欄に業務メモ。
@@ -1140,6 +1143,9 @@ addEventListener('pointerup',()=>{if(painting){painting=false;end();if(sel)selec
 // 業務メモ・製造出荷メモを手で入力したとき
 g.addEventListener('change',e=>{const t=e.target;
   if(gridRO()&&t.matches('textarea.memo,textarea.dmemo')){roToast();render();return}
+  // 複数の欄を選んでいるときは、選んだ欄すべてに同じメモを入れる
+  if(t.matches('textarea.memo,textarea.dmemo')){const L=mselList();if(L.length>1&&L.some(x=>x.el===t)){const v=t.value;let n=0,sk=0;mBatch(()=>L.forEach(x=>{if(mWrite(x.el,v))n++;else sk++}));
+    toast(`選んだ ${n}か所に同じメモを入れました`+(sk?`（入力できない ${sk}か所は飛ばしました）`:''));return}}
   if(t.classList.contains('memo')){begin();atMk(t.dataset.k||mk,()=>setMemo(t.dataset.no,+t.dataset.d,t.value));commitMemo();t.title=t.value.trim();
     // 同じ人が両方の表にいるときは、もう一方の欄も合わせる
     if(t.dataset.k)g.querySelectorAll(`textarea.memo[data-no="${CSS.escape(t.dataset.no)}"][data-d="${t.dataset.d}"][data-k="${t.dataset.k}"]`).forEach(x=>{if(x!==t){x.value=t.value.trim();x.title=x.value}})}
@@ -1274,6 +1280,93 @@ g.addEventListener('change',e=>{
   // 休日出勤の時間：自動の値と同じなら手入力の印は付けない（シフトを変えたら自動に戻る）
   if(f==='hk'){const K=kindById(cur[0]);if(K&&val!==''&&+val===hkAuto(K))val='';begin();put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);end();return}
   begin();if(f==='hw')put(t.dataset.no,+t.dataset.d,undefined,undefined,undefined,val);else put(t.dataset.no,+t.dataset.d,undefined,val);end();
+});
+/* ===== 業務メモ・製造出荷メモ（とうふ工房）の複数選択とコピー・貼り付け（残業・休出の欄と同じ操作） =====
+   ・ドラッグ、またはShift＋クリックで範囲を選ぶ。Ctrl＋クリックで1マスずつ足す・外す
+   ・Ctrl＋C でコピー（Excelにもそのまま貼れる表の形）。Ctrl＋V で貼り付け（1つの文なら選んだ欄すべて、表なら選んだ範囲の左上から）
+   ・選んだまま文を入れてEnter → 選んだ欄すべてに入る
+   ・Delete で選んだ欄をまとめて消す。Esc で選択を外す。右クリックでもコピー・貼り付け・消去ができる
+   ・1つの欄に、メモ帳などからふつうの文（改行があってもよい）を貼るときは、その欄の中にそのまま入る */
+const MSEL='textarea.memo,textarea.dmemo';
+const mRows=()=>[...g.querySelectorAll('tr')].filter(tr=>tr.querySelector(MSEL));
+const mPos=t=>{const tr=t.closest('tr');return {r:mRows().indexOf(tr),c:[...tr.querySelectorAll(MSEL)].indexOf(t)}};
+const mKey=p=>p.r+','+p.c;
+const mAt=(R,r,c)=>R[r]?R[r].querySelectorAll(MSEL)[c]||null:null;
+function mRect(a,b){const s=new Set();for(let r=Math.min(a.r,b.r);r<=Math.max(a.r,b.r);r++)for(let c=Math.min(a.c,b.c);c<=Math.max(a.c,b.c);c++)s.add(r+','+c);return s}
+function mselList(){const R=mRows();return [...mset].map(k=>{const [r,c]=k.split(',').map(Number);return {r,c,el:mAt(R,r,c)}}).filter(x=>x.el).sort((x,y)=>x.r-y.r||x.c-y.c)}
+function markMsel(){g.querySelectorAll('textarea.msel').forEach(x=>x.classList.remove('msel'));const L=mselList();if(L.length<2)return;L.forEach(x=>x.el.classList.add('msel'))}
+function mClear(){mset=new Set();manc=null;markMsel()}
+function mTopLeft(){const L=mselList();if(!L.length)return null;return {r:Math.min(...L.map(x=>x.r)),c:Math.min(...L.map(x=>x.c))}}
+// 1つの欄にメモを書く（読み込んでいない月の欄は入れない）
+function mWrite(t,val){if(t.readOnly)return false;val=String(val??'').replace(/\r/g,'').trim();const k=t.dataset.k||mk,d=+t.dataset.d;
+  if(t.classList.contains('dmemo'))setDayMemo(org,k,d,val,t.dataset.sheet||'');else atMk(k,()=>setMemo(t.dataset.no,d,val));return true}
+// まとめて書いて、1回分の操作として記録（取り消し↶で戻せる）。選んだ範囲はそのまま残す
+function mBatch(fn){if(gridRO()){roToast();return false}begin();fn();mKeep=true;try{end()}finally{mKeep=false}return true}
+// コピーする文字：Excelと同じ形（タブと改行で区切り、改行やタブを含む欄は "" で囲む）
+const mCell=v=>/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+function mCopyText(t){const L=mselList();if(L.length<2)return t?t.value:'';const R=mRows();
+  const r1=Math.min(...L.map(x=>x.r)),r2=Math.max(...L.map(x=>x.r)),c1=Math.min(...L.map(x=>x.c)),c2=Math.max(...L.map(x=>x.c)),out=[];
+  for(let r=r1;r<=r2;r++){const row=[];for(let c=c1;c<=c2;c++){const el=mset.has(r+','+c)&&mAt(R,r,c);row.push(el?mCell(el.value.replace(/\r/g,'')):'')}out.push(row.join('\t'))}
+  return out.join('\r\n')+'\r\n'}
+function parseTSV(t){t=String(t).replace(/\r\n?/g,'\n');const rows=[];let row=[],f='',q=false,st=true;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch;continue}
+    if(ch==='"'&&st){q=true;st=false;continue}st=false;
+    if(ch==='\t'){row.push(f);f='';st=true}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f='';st=true}else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
+// 表の形か（タブがある、またはExcel・スプレッドシートからのコピーのように最後が改行）
+const mIsTbl=t=>/\t/.test(t)||/\n$/.test(String(t).replace(/\r/g,''));
+// 1つの欄に、カーソルの位置へ文を入れる
+function mInsert(t,v){if(gridRO()){roToast();return}if(t.readOnly)return;t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('change',{bubbles:true}))}
+function mPaste(txt,start){
+  if(gridRO()){roToast();return}
+  const rows=mIsTbl(txt)?parseTSV(txt):[[String(txt).replace(/\r/g,'')]];if(!rows.length)return;
+  const L=mselList();let n=0,skip=0;
+  if(rows.length===1&&rows[0].length===1&&L.length>1){const v=rows[0][0];if(v.trim()==='')return;
+    mBatch(()=>L.forEach(x=>{if(mWrite(x.el,v))n++;else skip++}));
+    toast(`選んだ ${n}か所に貼り付けました`+(skip?`（入力できない ${skip}か所は飛ばしました）`:''));return}
+  const R=mRows();
+  mBatch(()=>rows.forEach((row,i)=>row.forEach((v,j)=>{if(v.trim()==='')return;const el=mAt(R,start.r+i,start.c+j);if(!el)return;if(mWrite(el,v))n++;else skip++})));
+  toast(`${n}か所に貼り付けました`+(skip?`（入力できない ${skip}か所は飛ばしました）`:''));
+}
+g.addEventListener('pointerdown',e=>{const t=e.target.closest(MSEL);if(!t){if(mset.size)mClear();return}
+  const p=mPos(t);if(p.r<0)return;
+  if(e.button===2){if(!mset.has(mKey(p))){mset=new Set([mKey(p)]);manc=p;markMsel()}return}   // 右クリックは、選んだ範囲の中ならそのまま
+  if(e.ctrlKey||e.metaKey){e.preventDefault();const k=mKey(p);if(mset.size<2&&manc)mset=new Set([mKey(manc)]);if(mset.has(k))mset.delete(k);else mset.add(k);manc=p;t.focus();markMsel();return}
+  if(e.shiftKey&&manc){e.preventDefault();mset=mRect(manc,p);t.focus();markMsel();return}
+  manc=p;mset=new Set([mKey(p)]);mdrag=true;markMsel()});
+g.addEventListener('pointerover',e=>{if(!mdrag||!manc)return;const t=e.target.closest(MSEL);if(!t)return;const p=mPos(t);if(p.r<0)return;
+  mset=mRect(manc,p);markMsel();if(mset.size>1){const a=mAt(mRows(),manc.r,manc.c);if(a){if(document.activeElement!==a)a.focus();a.selectionEnd=a.selectionStart}}});
+addEventListener('pointerup',()=>{mdrag=false});
+addEventListener('pointerdown',e=>{if(mset.size&&!e.target.closest('#g')&&!e.target.closest('#omenu'))mClear()});
+g.addEventListener('keydown',e=>{const t=e.target;if(!t.matches||!t.matches(MSEL))return;
+  if(e.key==='Escape'){if(mset.size)mClear();return}
+  const L=mselList();if(e.key!=='Delete'||L.length<2)return;
+  e.preventDefault();let n=0;if(mBatch(()=>L.forEach(x=>{if(mWrite(x.el,''))n++})))toast(`選んだ ${n}か所のメモを消しました`)});
+// Ctrl＋C：複数選んでいれば表としてコピー。1つの欄で文字を選んでいなければ、その欄のメモ全体をコピー
+g.addEventListener('copy',e=>{const t=e.target;if(!t.matches||!t.matches(MSEL))return;
+  const L=mselList();if(L.length<2&&t.selectionStart!==t.selectionEnd)return;
+  e.preventDefault();e.clipboardData.setData('text/plain',mCopyText(t));if(L.length>1)toast(`${L.length}か所をコピーしました`)});
+// Ctrl＋V
+g.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches(MSEL))return;
+  const txt=(e.clipboardData||window.clipboardData).getData('text')||'';const L=mselList(),tbl=mIsTbl(txt);
+  if(!tbl&&L.length<2)return;   // 1つの欄にふつうの文なら、ふつうの貼り付け
+  e.preventDefault();
+  if(tbl&&L.length<2){const rows=parseTSV(txt);if(rows.length===1&&rows[0].length===1){mInsert(t,rows[0][0]);return}}   // Excelの1マス分は、その欄に入れる
+  mPaste(txt,L.length>1?mTopLeft():mPos(t))});
+// 右クリックのメニュー（コピー・貼り付け・消去）。1つの欄で文字を選んでいるときは、ブラウザのいつものメニュー
+g.addEventListener('contextmenu',e=>{const t=e.target.closest(MSEL);if(!t)return;
+  const L=mselList();if(L.length<2&&t.selectionStart!==t.selectionEnd)return;
+  e.preventDefault();$('#omenu')?.remove();
+  const n=Math.max(L.length,1),m=document.createElement('div');m.id='omenu';
+  m.innerHTML=`<button data-a="copy">コピー<kbd>Ctrl+C</kbd></button><button data-a="paste">貼り付け<kbd>Ctrl+V</kbd></button><button data-a="del">消去${n>1?`（${n}か所）`:''}<kbd>Delete</kbd></button>`;
+  m.style.left=Math.min(e.clientX,innerWidth-190)+'px';m.style.top=Math.min(e.clientY,innerHeight-120)+'px';document.body.appendChild(m);
+  m.onclick=async ev=>{const a=ev.target.closest('button')?.dataset.a;if(!a)return;m.remove();
+    if(a==='copy'){try{await navigator.clipboard.writeText(mCopyText(t));toast(n>1?`${n}か所をコピーしました`:'コピーしました')}catch(_){toast('コピーできませんでした。Ctrl＋C を使ってください')}}
+    else if(a==='paste'){try{const txt=await navigator.clipboard.readText();if(!txt){toast('貼り付けるものがありません');return}
+        const LL=mselList();if(LL.length<2){const rows=mIsTbl(txt)?parseTSV(txt):[[txt.replace(/\r/g,'')]];if(rows.length===1&&rows[0].length===1){mInsert(t,rows[0][0]);return}}
+        mPaste(txt,LL.length>1?mTopLeft():mPos(t))}catch(_){toast('ブラウザが貼り付けを許可していません。Ctrl＋V を使ってください')}}
+    else{const LL=mselList().length?mselList().map(x=>x.el):[t];let c=0;if(mBatch(()=>LL.forEach(x=>{if(mWrite(x,''))c++})))toast(`${c}か所のメモを消しました`)}};
 });
 /* 初期値に戻す（現場の画面）：表示中の人の、表示中の月を、平日＝初期シフト・土日と会社休日＝休日に戻す。
    入れたシフト・残業・休出・年休は消える（とうふ工房の業務メモは残す）。押すと確認を出す。取り消し（↶）で元に戻せる */
