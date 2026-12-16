@@ -1054,7 +1054,29 @@ function defKind(no){const p=defId(no);return p&&kindById(p)?p:stdKind(no)}
 const isFixed=no=>!!(kindById(defKind(no))||{}).fixed;
 const showFixed=()=>Net.admin&&S.ui.mode!=='genba'&&!!S.ui.showFixed;
 // 未入力の日の休日の種類（CSVと同じ扱い）
-function offFor(no,k,d){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();{const wp=weekPat(no);if(wp)return wp[w]==='法'?'法':'所'}if(no!=null&&patOf(no)==='we')return w===1?'法':'所';return S.opt.sun&&w===0?'法':'所'}
+/* ===== とうふ工房：法定休日の数をほかの部署（その月の日曜日の数）に揃える =====
+   月をまたぐ週（土〜金）で、本人の法定休日がその週の日曜日と違う月に入ると、月ごとの法定休日の数がずれる。
+   その週だけ、日曜日と同じ月の側にある休み（決まりの所定休日、なければ会社休日）と「法」「所」を入れ替える。
+   休みの日数・労働日数は変わらず、どの週も法定休日は1日のまま。同じ側に休みがない週は入れ替えない（ズレは赤字で知らせる）。
+   すでに作った月を動かさないよう、TOFU_SWAP_FROM 以降に始まる週だけに使う */
+const TOFU_SWAP_FROM='2027-01-01';
+const dkey=x=>ymd(x.getFullYear(),x.getMonth()+1)+'-'+String(x.getDate()).padStart(2,'0');
+const ymOf=x=>ymd(x.getFullYear(),x.getMonth()+1);
+// その日を入れ替えるなら '法' か '所'、入れ替えないなら null
+function tofuSwap(no,k,d){
+  const wp=weekPat(no);if(!wp)return null;const L=wp.indexOf('法');if(L<0)return null;
+  const [y,mo]=k.split('-').map(Number),dt=new Date(y,mo-1,d),s=new Date(y,mo-1,d-((dt.getDay()+1)%7));
+  if(dkey(s)<TOFU_SWAP_FROM)return null;
+  const days=Array.from({length:7},(_,i)=>new Date(s.getFullYear(),s.getMonth(),s.getDate()+i));   // 土・日・月…金
+  const sunM=ymOf(days[1]),leg=days.find(x=>x.getDay()===L);
+  if(ymOf(leg)===sunM)return null;
+  const side=days.filter(x=>ymOf(x)===sunM);
+  let to=side.find(x=>wp[x.getDay()]==='所');
+  if(!to){const H=holSet(sunM);to=side.filter(x=>H.has(x.getDate())).sort((a,b)=>Math.abs(a-leg)-Math.abs(b-leg))[0]}
+  if(!to)return null;
+  const key=dkey(dt);return key===dkey(leg)?'所':key===dkey(to)?'法':null;
+}
+function offFor(no,k,d){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();{const wp=weekPat(no);if(wp){const sw=tofuSwap(no,k,d);if(sw)return sw;return wp[w]==='法'?'法':'所'}}if(no!=null&&patOf(no)==='we')return w===1?'法':'所';return S.opt.sun&&w===0?'法':'所'}
 /* その日のもともとの休日の種類（休出・法定休日の勤務チェックに使う）。
    初期値では法定休日の日でも、同じ週（土曜起算の土〜金）の別の日を「法定休」にしてあれば、
    法定休日と所定休日を入れ替えたものとして、その日は所定休日として扱う（例：土＝法定休・日＝所定休） */
@@ -1070,7 +1092,7 @@ function baseOff(no,k,d){
 function initKind(no,k,d,H){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();
   if(patOf(no)==='we')return H.has(d)?'所':w===0||w===6?defKind(no):w===1?'法':'所';
   if(patOf(no)==='m4')return w===0?'法':w===6||w===1||H.has(d)?'所':defKind(no);
-  const wp=weekPat(no);if(wp){const t=wp[w];if(t==='法')return '法';if(t==='所'||H.has(d))return '所';return (t&&kidOf(t))||defKind(no)}
+  const wp=weekPat(no);if(wp){const sw=tofuSwap(no,k,d);if(sw)return sw;const t=wp[w];if(t==='法')return '法';if(t==='所'||H.has(d))return '所';return (t&&kidOf(t))||defKind(no)}
   return w===0?'法':w===6||H.has(d)?'所':defKind(no)}
 /* とうふ工房の人の、初期値のまま（自分で入力していない）の日を、いまの決まりに合わせる。
    今月より前の月は変えない。日数が変わった人は、その月の基準の日数も取り直す */
