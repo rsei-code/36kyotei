@@ -231,6 +231,10 @@ table.g.tg{width:100%;table-layout:fixed}
 .g.tg .ts.off{color:var(--sun);opacity:.55;font-weight:600}.g.tg .ts.off.set{opacity:1;font-weight:700}
 .g.tg .ts.na{cursor:default;color:var(--muted);font-weight:400}
 .g.tg .ts .hq{font-size:10px;color:#c92a2a;margin-left:4px}
+/* 休日出勤の印（シフト時間の先頭）。所定休日の休出＝オレンジ、法定休日の休出＝赤 */
+.g.tg .ts .hqb{display:inline-block;vertical-align:1px;margin-right:4px;padding:0 4px;border-radius:3px;background:#e8590c;color:#fff;font-size:10px;line-height:15px;font-weight:800;letter-spacing:.02em}
+.g.tg .ts .hqb.leg{background:#c92a2a}
+.g.tg .ts.hk{box-shadow:inset 3px 0 0 #e8590c}.g.tg .ts.hk.leg{box-shadow:inset 3px 0 0 #c92a2a}
 .g.tg .ts.sel{box-shadow:inset 0 0 0 2px var(--ink)}
 .g.tg .ts.bad{box-shadow:inset 0 -3px 0 var(--critical)}.g.tg .ts.sel.bad{box-shadow:inset 0 0 0 2px var(--ink),inset 0 -3px 0 var(--critical)}
 .g.tg .ts.w6{box-shadow:inset 0 -3px 0 #e67700}
@@ -246,7 +250,7 @@ table.g.tg{width:100%;table-layout:fixed}
 .g td.mmc textarea::placeholder{color:var(--grid)}
 .g td.mmc,.g td.dmc{padding:0;vertical-align:top;height:auto;white-space:normal}
 .g td.mmc textarea,.g td.dmc textarea{display:block;width:100%;height:36px;border:0;border-radius:0;background:transparent;resize:none;padding:2px 3px;font:500 10.5px/1.25 inherit;font-family:inherit;text-align:center;color:var(--ink);overflow:hidden}
-.g td.dmc textarea{height:64px;text-align:left;font-size:10px}
+.g td.dmc textarea{height:64px;font-size:10px}
 .g td.mmc textarea:focus,.g td.dmc textarea:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--surface);overflow:auto}
 .g tr.dm th,.g tr.dm td{background:#eef6ef;border-bottom:2px solid var(--border)}
 .g tr.dm th.nm{font-size:12px;font-weight:700;color:#2b6e30;white-space:normal;line-height:1.3}
@@ -276,7 +280,7 @@ table.f{border-collapse:collapse;width:100%}
 .evform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .evform label{display:flex;flex-direction:column;font-size:12px;color:var(--ink-2);gap:2px}
 .evform input[type=text]{width:220px}.evform select{max-width:220px}
-.g td.c.hwk{position:relative}.hwb{position:absolute;right:0;bottom:0;font:800 8px/1 system-ui;font-style:normal;color:#fff;background:#e8590c;padding:1px 2px;border-radius:3px 0 0 0;letter-spacing:0}.hwb.leg{background:#c92a2a}
+.g td.c.hwk{position:relative}.hwb{position:absolute;right:0;bottom:0;font:800 9px/1 system-ui;font-style:normal;color:#fff;background:#e8590c;padding:1px 2px;border-radius:3px 0 0 0;letter-spacing:0}.hwb.leg{background:#c92a2a}
 .g td .hwh{font-size:11px;font-weight:700;color:var(--critical)}
 #omenu{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column;min-width:180px}
 #omenu button{border:0;background:none;text-align:left;padding:7px 10px;font-size:13px;display:flex;justify-content:space-between;gap:12px;border-radius:5px}#omenu button:hover{background:var(--surface-2)}#omenu kbd{font:11px system-ui;color:var(--muted)}
@@ -854,13 +858,17 @@ function counts(no,k){
 function baseOf(no,k){const T=tofuTarget(no,k);if(T)return T;const B=S.base[k]||(S.base[k]={});if(!B[no]){B[no]=counts(no,k);save()}return B[no]}
 /* 宮田とうふ工房の基準の日数（初回登録時の日数のかわりに使う）
    ・ふつうは 毎月 休み10日（会社休日も含む）＋残りが勤務日。法定休日はほかのチームと同じ＝その月の日曜日の数
-   ・TOFU_STD の人（宮澤 信之介・中村・平澤 さやか）は、ほかのチームと同じ＝平日から会社休日を引いた日数が勤務日、日曜日の数が法定休日 */
-const TOFU_STD=new Set(['541','379','334']);
+   ・TOFU_STD の人（宮澤 信之介・中村・平澤 さやか・杉山）は、ほかのチームと同じ＝平日から会社休日を引いた日数が勤務日、日曜日の数が法定休日 */
+const TOFU_STD=new Set(['541','379','334','516']);   // 宮澤 信之介・中村・平澤 さやか・杉山
+const isTofuStd=no=>TOFU_STD.has(no);
+// 変則勤務で、労働日数のズレを知らせない人（607 佐藤・604 酒井）
+const NO_W_CHECK=new Set(['607','604']);
+const wDev=(no,c,b)=>!NO_W_CHECK.has(no)&&c.w!==b.w;
 function tofuTarget(no,k){
   if(!isTofuMem(no))return null;
   const N=ndOf(k),[y,mo]=k.split('-').map(Number),H=holSet(k);let sun=0,wd=0;
   for(let d=1;d<=N;d++){const w=new Date(y,mo-1,d).getDay();if(w===0)sun++;else if(w!==6&&!H.has(d))wd++}
-  return TOFU_STD.has(no)?{w:wd,h:sun}:{w:N-10,h:sun};
+  return isTofuStd(no)?{w:wd,h:sun}:{w:N-10,h:sun};
 }
 function render(){
   if(!mKeep){mset=new Set();manc=null}
@@ -890,11 +898,11 @@ function render(){
   let lastOrg=null;
   for(const m of ms){
     if(multi()&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="3" class="sumfill"></td></tr>`}
-    const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(s.w!==b0.w||s.h!==b0.h)?'dev':'';
+    const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(wDev(m.no,s,b0)||s.h!==b0.h)?'dev':'';
     const tf=isTofu(m.org);
     h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
     for(let d=1;d<=N;d++)h+=cellHTML(m,d,H);
-    const b=baseOf(m.no,mk),dw=s.w!==b.w,dh=s.h!==b.h;
+    const b=baseOf(m.no,mk),dw=wDev(m.no,s,b),dh=s.h!==b.h;
     h+=`<td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td>${isTofu(m.org)?'<td class="sum s3"></td>':`<td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(Math.round((s.ot+s.hw)*100)/100)||''}</td>`}</tr>`;
     if(isTofu(m.org)){
       // とうふ工房：その人のその日の業務内容（例：社食、惣菜、とうふ/油揚げ）
@@ -940,7 +948,7 @@ const tfLoaded=k=>k>=MIN_MK&&(k===mk||Net.loaded.has(k));
 function tofuStrip(no,k,d){
   const v=cell(no,d,k),K=kindById(v[0]);
   if(K&&v[2])return {cls:'lv',html:esc(v[2]),title:v[2]+'\n予定 '+ft(tm(K.s))+'～'+ft(tm(K.e))};
-  if(K){const hk=v[6]||'';return {cls:'k',style:kStyle(K,org),html:esc(ft(tm(K.s))+'～'+ft(tm(K.e)))+(hk?`<b class="hq">${hk==='法'?'法休出':'所休出'}</b>`:''),
+  if(K){const hk=v[6]||'';return {cls:'k'+(hk?' hk'+(hk==='法'?' leg':''):''),style:kStyle(K,org),html:(hk?`<b class="hqb ${hk==='法'?'leg':''}" aria-label="${hk==='法'?'法定休日':'所定休日'}の休日出勤">休出</b>`:'')+esc(ft(tm(K.s))+'～'+ft(tm(K.e))),
     title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:'')+K.code+'\n'+kindTip(K)}}
   const set=v[0]==='所'||v[0]==='法',off=set?v[0]:offFor(no,k,d),nm=off==='法'?'法定休':'所定休';
   return {cls:'off'+(set?' set':''),html:nm,title:set?nm+'日':'未入力（CSVでは'+nm+'日として出力）'};
@@ -977,11 +985,11 @@ function tofuGrid(ms,natSegHTML){
       for(const x of days)h+=`<td class="dmc ${x.hol?'hd':''}"><textarea class="dmemo" ${ro||(tfLoaded(x.k)?'':'readonly')} data-d="${x.d}" data-k="${x.k}" data-sheet="${esc(s.name)}" aria-label="${esc(s.name)}の表 ${md(x)} 製造・出荷のメモ" title="${md(x)}の製造・出荷（${esc(s.name)}の表）">${esc(dmGet(org,x.k,s.name,x.d))}</textarea></td>`;
       h+='<td colspan="2"></td></tr>'}
     for(const m of s.list){
-      const c=counts(m.no,mk),b0=baseOf(m.no,mk),dev=c.w!==b0.w||c.h!==b0.h;
+      const c=counts(m.no,mk),b0=baseOf(m.no,mk),dev=wDev(m.no,c,b0)||c.h!==b0.h;
       h+=`<tr data-r="${esc(m.no)}"><th class="nm pn ${dev?'devn':''}" title="${esc(m.name)}（${esc(m.no)}）\n${mlabel(mk)}：労働日 ${c.w}日（基準 ${b0.w}日）／法定休日 ${c.h}日（基準 ${b0.h}日）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}</span><span class="k">${errTags(m.no)}</span></th>`;
       for(const x of days){const v=tfLoaded(x.k)?cell(m.no,x.d,x.k):['','','','','',''];
         h+=`<td class="tc ${x.hol?'hd':''} ${x.k===mk?'':'om'}">${tofuStripHTML(m,x)}<textarea class="memo" ${ro||(tfLoaded(x.k)?'':'readonly')} data-no="${esc(m.no)}" data-d="${x.d}" data-k="${x.k}" aria-label="${esc(m.label)} ${md(x)} 業務メモ" title="${esc(v[5]||m.label+'さんの業務内容')}">${esc(v[5]||'')}</textarea></td>`}
-      const dw=c.w!==b0.w,dh=c.h!==b0.h;
+      const dw=wDev(m.no,c,b0),dh=c.h!==b0.h;
       h+=`<td class="tsum s1 ${dw?'diff':''}" title="基準 ${b0.w}日">${c.w}${dw?`<small>(${b0.w})</small>`:''}</td><td class="tsum ${dh?'diff':''}" title="基準 ${b0.h}日">${c.h}${dh?`<small>(${b0.h})</small>`:''}</td></tr>`;
     }
   });
@@ -996,7 +1004,10 @@ function tofuNb(el,dx,dy){
   if(dx){const R=[...el.closest('tr').querySelectorAll('.c.ts')];return R[R.indexOf(el)+dx]||null}
   const C=[...$('#g').querySelectorAll(`.c.ts[data-k="${el.dataset.k}"][data-d="${el.dataset.d}"]`)];return C[C.indexOf(el)+dy]||null}
 function begin(){group=[]}
-function end(){if(group&&group.length)redo=[];if(group&&group.mis)toast(`${kindNat(kindById(brush))==='fr'?'日本人':'外国人'}の人に${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'}のシフトを入れました（${group.mis.size}日）。紫の点線の枠で表示しています`);if(group&&group.length){hist.push({mk,g:group});if(hist.length>200)hist.shift()}group=null;save();render()}
+function end(){if(group&&group.length)redo=[];if(group&&group.mis)toast(`${kindNat(kindById(brush))==='fr'?'日本人':'外国人'}の人に${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'}のシフトを入れました（${group.mis.size}日）。紫の点線の枠で表示しています`);if(group&&(group.legal||group.legalSkip)){const f=L=>L.slice(0,3).join('、')+(L.length>3?` ほか${L.length-3}件`:'');const t=[];
+    if(group.legal)t.push(`法定休日に出勤を入れたので、同じ週の所定休を法定休日に変えました（${f(group.legal)}）`);
+    if(group.legalSkip)t.push(`法定休日は足りているので、ほかの日を法定休日にはしていません（${f(group.legalSkip)}）`);
+    toast(t.join('　'))}if(group&&group.length){hist.push({mk,g:group});if(hist.length>200)hist.shift()}group=null;save();render()}
 // セルの中身：[シフト, 残業時間, 休暇処理, 初期値の印, 休出時間, 業務メモ（とうふ工房）]
 // v[6]：休日出勤の区分（'所'＝所定休日の休出、'法'＝法定休日の休出、''＝ふつうの勤務）
 const isEmpty=v=>!v[0]&&(v[1]??'')===''&&!v[2]&&(v[4]??'')===''&&!v[5]&&!v[6];
@@ -1035,12 +1046,15 @@ const TOFU_WEEK={
   '488':{k:'【昼勤】07:00－16:00',w:['','法','','所','','','']},                       // 宮下：月＝法定・水＝所定
   '448':{k:'【昼勤】06:30－15:30',w:['','','法','','所','','']},                       // 手塚：火＝法定・木＝所定
   '379':{k:'【昼勤】06:30－15:30',w:['','','法','','','','所']},                       // 中村：火＝法定・土＝所定
-  '541':{k:'通常',w:['','','','','','所','法']}                                        // 宮澤 信之介：金＝所定・土＝法定
+  '541':{k:'通常',w:['','','','','','所','法']},                                       // 宮澤 信之介：金＝所定・土＝法定
+  '516':{w:['法','','','','','','所'],from:'2027-01'},                                  // 杉山：日＝法定・土＝所定（ほかのチームと同じ。2027年1月から）
+  '334':{w:['法','','','','','','所'],from:'2027-01'},                                  // 平澤 さやか：日＝法定・土＝所定（ほかのチームと同じ。2027年1月から）
+  '607':{w:['法','','所','','','',''],from:'2027-01'}                                  // 佐藤：日＝法定・火＝所定（変則勤務。2027年1月から。それより前の月は基本の決まり）
 };
 const isTofuMem=no=>{const m=S.members.find(x=>x.no===no);return !!m&&isTofu(m.org)};
 const kidOf=id=>{id=(S.alias||{})[id]||id;return kindById(id)?id:''};
 // とうふ工房の人の1週間の決まり（日〜土）。決まりのない人・出勤日を選んだ人は null
-function weekPat(no){if(no==null||patOf(no)||!isTofuMem(no))return null;return (TOFU_WEEK[no]||{}).w||TOFU_BASE}
+function weekPat(no,k){if(no==null||patOf(no)||!isTofuMem(no))return null;const T=TOFU_WEEK[no];if(!T||(k&&T.from&&k<T.from))return TOFU_BASE;return T.w||TOFU_BASE}
 const weekPatLabel=no=>{const w=weekPat(no);if(!w)return '';return w.map((t,i)=>t==='法'?WD[i]+'＝法定休':t==='所'?WD[i]+'＝所定休':t?WD[i]+'＝'+((kindById(kidOf(t))||{}).code||t):'').filter(Boolean).join('・')};
 function stdKind(no){if(TOFU_WEEK[no]&&isTofuMem(no)){const t=kidOf(TOFU_WEEK[no].k);if(t)return t}let id=+no>=5000?'【実習生1】08:00－17:00':'通常';id=(S.alias||{})[id]||id;return kindById(id)?id:'通常'}
 /* 個人の設定は S.defk に「シフトID」または「シフトID@出勤日」の形で持つ
@@ -1064,7 +1078,7 @@ const dkey=x=>ymd(x.getFullYear(),x.getMonth()+1)+'-'+String(x.getDate()).padSta
 const ymOf=x=>ymd(x.getFullYear(),x.getMonth()+1);
 // その日を入れ替えるなら '法' か '所'、入れ替えないなら null
 function tofuSwap(no,k,d){
-  const wp=weekPat(no);if(!wp)return null;const L=wp.indexOf('法');if(L<0)return null;
+  const wp=weekPat(no,k);if(!wp)return null;const L=wp.indexOf('法');if(L<0)return null;
   const [y,mo]=k.split('-').map(Number),dt=new Date(y,mo-1,d),s=new Date(y,mo-1,d-((dt.getDay()+1)%7));
   if(dkey(s)<TOFU_SWAP_FROM)return null;
   const days=Array.from({length:7},(_,i)=>new Date(s.getFullYear(),s.getMonth(),s.getDate()+i));   // 土・日・月…金
@@ -1076,7 +1090,7 @@ function tofuSwap(no,k,d){
   if(!to)return null;
   const key=dkey(dt);return key===dkey(leg)?'所':key===dkey(to)?'法':null;
 }
-function offFor(no,k,d){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();{const wp=weekPat(no);if(wp){const sw=tofuSwap(no,k,d);if(sw)return sw;return wp[w]==='法'?'法':'所'}}if(no!=null&&patOf(no)==='we')return w===1?'法':'所';return S.opt.sun&&w===0?'法':'所'}
+function offFor(no,k,d){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();{const wp=weekPat(no,k);if(wp){const sw=tofuSwap(no,k,d);if(sw)return sw;return wp[w]==='法'?'法':'所'}}if(no!=null&&patOf(no)==='we')return w===1?'法':'所';return S.opt.sun&&w===0?'法':'所'}
 /* その日のもともとの休日の種類（休出・法定休日の勤務チェックに使う）。
    初期値では法定休日の日でも、同じ週（土曜起算の土〜金）の別の日を「法定休」にしてあれば、
    法定休日と所定休日を入れ替えたものとして、その日は所定休日として扱う（例：土＝法定休・日＝所定休） */
@@ -1092,7 +1106,7 @@ function baseOff(no,k,d){
 function initKind(no,k,d,H){const w=new Date(+k.slice(0,4),+k.slice(5)-1,d).getDay();
   if(patOf(no)==='we')return H.has(d)?'所':w===0||w===6?defKind(no):w===1?'法':'所';
   if(patOf(no)==='m4')return w===0?'法':w===6||w===1||H.has(d)?'所':defKind(no);
-  const wp=weekPat(no);if(wp){const sw=tofuSwap(no,k,d);if(sw)return sw;const t=wp[w];if(t==='法')return '法';if(t==='所'||H.has(d))return '所';return (t&&kidOf(t))||defKind(no)}
+  const wp=weekPat(no,k);if(wp){const sw=tofuSwap(no,k,d);if(sw)return sw;const t=wp[w];if(t==='法')return '法';if(t==='所'||H.has(d))return '所';return (t&&kidOf(t))||defKind(no)}
   return w===0?'法':w===6||H.has(d)?'所':defKind(no)}
 /* とうふ工房の人の、初期値のまま（自分で入力していない）の日を、いまの決まりに合わせる。
    今月より前の月は変えない。日数が変わった人は、その月の基準の日数も取り直す */
@@ -1141,7 +1155,35 @@ function applyBrush(no,d,b){
   if(b==='')return put(no,d,'','','','',undefined,'');
   if(b==='所'||b==='法')return put(no,d,b,'','',undefined,undefined,'');   // 休日にしたら残業は消す（休出時間は残す）
   if(K&&hk)return put(no,d,b,'','','',undefined,hk);                     // 休日出勤：時間はシフトから出すので、残業・休出時間の手入力は消す
+  const wasLegal=K&&!kindById(cur[0])&&(cur[0]==='法'||baseOff(no,mk,d)==='法');
   put(no,d,b,undefined,'','',undefined,'');                               // 勤務にしたら休出時間は消す
+  if(wasLegal)moveLegal(no,mk,d);
+}
+/* 全チーム共通：法定休日の日にシフトを入れたら、同じ週（土〜金）の休みの日を1日、法定休日に変える。
+   曜日の決まりは見ず、その週で実際に「所定休」になっている日（会社休日も含む）から選ぶ。
+   移すのは、シフトを入れたことでその月の法定休日が基準（労働日・法休の「基準」）より足りなくなるときだけ。
+   移す先は同じ月の所定休の日で、シフトを入れた日にいちばん近い日。足りていれば移さない（手で減らしている途中を邪魔しないため）。
+   すでに同じ週に法定休日があるとき・休みの日がないときは何もしない（そのときは「法定休日に勤務予定」の知らせが出る） */
+function moveLegal(no,k,d){
+  const [y,mo]=k.split('-').map(Number),dt=new Date(y,mo-1,d),s0=new Date(y,mo-1,d-((dt.getDay()+1)%7));
+  const days=Array.from({length:7},(_,i)=>new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+i)),sunK=ymOf(days[1]);
+  const offs=[];
+  for(const x of days){const kk=ymOf(x),dd=x.getDate();if(kk===k&&dd===d)continue;if(!Net.loaded.has(kk))continue;
+    const v=cell(no,dd,kk);
+    if(v[0]==='法')return null;
+    if(v[0]!=='所')continue;                       // 所定休日になっている日だけ（シフト・年休・未入力の日は選ばない）
+    offs.push({x,kk,dd,r:[kk===sunK?0:1,Math.abs(x-dt)]});
+  }
+  const m=S.members.find(x=>x.no===no)||{},md=x=>(x.getMonth()+1)+'/'+x.getDate(),who=m.label||m.name||no;
+  if(!offs.length)return null;
+  // シフトを入れたあと、その月の法定休日が基準より足りないときだけ、同じ月の所定休に移す
+  if(counts(no,k).h>=baseOf(no,k).h){if(group)(group.legalSkip=group.legalSkip||[]).push(`${who}：${md(dt)}`);return null}
+  const same=offs.filter(o=>o.kk===k).sort((a,b)=>a.r[1]-b.r[1]);
+  if(!same.length)return null;
+  const t=same[0];
+  atMk(t.kk,()=>put(no,t.dd,'法','','',undefined,undefined,''));
+  if(group)(group.legal=group.legal||[]).push(`${who}：${md(dt)}`+`→${md(t.x)}`);
+  return t;
 }
 function select(no,d,k,el){
   document.querySelectorAll('#g .c.sel').forEach(x=>x.classList.remove('sel'));
@@ -1172,7 +1214,61 @@ g.addEventListener('change',e=>{const t=e.target;
     // 同じ人が両方の表にいるときは、もう一方の欄も合わせる
     if(t.dataset.k)g.querySelectorAll(`textarea.memo[data-no="${CSS.escape(t.dataset.no)}"][data-d="${t.dataset.d}"][data-k="${t.dataset.k}"]`).forEach(x=>{if(x!==t){x.value=t.value.trim();x.title=x.value}})}
   else if(t.classList.contains('dmemo'))setDayMemo(org,t.dataset.k||mk,+t.dataset.d,t.value,t.dataset.sheet||'')});
-g.addEventListener('focusout',e=>{if(e.target.matches('textarea.memo,textarea.dmemo'))e.target.scrollTop=0});
+g.addEventListener('focusout',e=>{if(e.target.matches('textarea.memo,textarea.dmemo')){e.target.scrollTop=0;requestAnimationFrame(fitMemos)}});
+/* ===== メモ欄の文字の大きさと位置 =====
+   ・とうふ工房の表：「とうふ/ゆば」が1行に少し余裕をもって入る大きさ（枠の幅の75%、22pxまで）を上限にする
+   ・ふつうの表：2行で枠がいっぱいになる大きさを上限にする
+   ・入りきらなければ2行に収まるまで小さくする。それでもかなり小さくなる長いメモは、3行に分けたほうが大きく出せるなら3行にする
+   ・行数にかかわらず、枠の上下の真ん中に置く（左右はもともと中央） */
+const MEMO_PAD=2,MEMO_REF='とうふ/ゆば',MEMO_MAX=22,memoFitCache=new Map();
+let memoMir=null;
+function memoMirror(){
+  if(memoMir&&memoMir.isConnected)return memoMir;
+  const box=document.createElement('div');box.setAttribute('aria-hidden','true');
+  box.style.cssText='position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden;contain:strict;visibility:hidden';
+  memoMir=document.createElement('div');memoMir.style.cssText='position:absolute;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;text-align:center;padding:0;margin:0;border:0';
+  box.appendChild(memoMir);document.body.appendChild(box);return memoMir;
+}
+// 指定の行数（maxL）に収まるいちばん大きい文字の大きさ。収まらなければ下限の8px
+function memoTry(mir,start,lh,maxL){
+  let fs=start,lines=1;mir.style.lineHeight=lh;
+  for(;;fs-=.5){mir.style.fontSize=fs+'px';lines=Math.max(1,Math.round(mir.offsetHeight/(fs*lh)));if(lines<=maxL||fs<=8)break}
+  return {fs,lh,lines};
+}
+// 1枠分を計算する（文字の大きさ・行の高さ・上の余白）。同じ文字・同じ枠なら前回の結果を使う
+function memoFit(text,W,H,ff,fw,tofu){
+  const key=[text,W,H,ff,fw,tofu?1:0].join('\u0001');let r=memoFitCache.get(key);if(r)return r;
+  const mir=memoMirror();mir.style.width='auto';mir.style.whiteSpace='pre';mir.style.fontFamily=ff;mir.style.fontWeight=fw;
+  let cap=Math.floor((H-MEMO_PAD*2)/2/1.2*2)/2;
+  if(tofu){mir.style.fontSize='100px';mir.style.lineHeight=1;mir.textContent=MEMO_REF;const w100=mir.offsetWidth||550;
+    cap=Math.min(cap,MEMO_MAX,Math.floor(W*.75*100/w100*2)/2)}
+  mir.style.whiteSpace='pre-wrap';mir.style.width=W+'px';mir.textContent=text.endsWith('\n')?text+' ':text;
+  let best=memoTry(mir,cap,1.2,2);
+  if(best.fs<cap*.85){const t3=memoTry(mir,Math.min(cap,Math.floor((H-MEMO_PAD*2)/3/1.1*2)/2),1.1,3);if(t3.fs>best.fs)best=t3}
+  const used=best.lines*best.fs*best.lh;
+  r={fs:best.fs,lh:best.lh,top:Math.max(MEMO_PAD,(H-used)/2)};
+  if(memoFitCache.size>5000)memoFitCache.clear();memoFitCache.set(key,r);return r;
+}
+// 表の中のメモ欄をまとめて合わせる（先に全部の大きさを読んでから、まとめて書き込む＝画面が重くならないように）
+function fitMemos(root){
+  const list=[...(root||g).querySelectorAll('textarea.memo,textarea.dmemo')],jobs=[];
+  for(const t of list){
+    if(!t.value.trim()){if(t.style.fontSize)jobs.push([t,null]);continue}
+    const H=t.offsetHeight;if(!H)continue;const cs=getComputedStyle(t);
+    const W=t.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(W<=0)continue;
+    jobs.push([t,{text:t.value,W,H,ff:cs.fontFamily,fw:cs.fontWeight,tofu:!!t.closest('.g.tg')}]);
+  }
+  const res=jobs.map(([t,a])=>[t,a&&memoFit(a.text,a.W,a.H,a.ff,a.fw,a.tofu)]);
+  for(const [t,r] of res){
+    if(!r){t.style.fontSize=t.style.lineHeight=t.style.paddingTop=t.style.paddingBottom='';continue}
+    t.style.fontSize=r.fs+'px';t.style.lineHeight=r.lh;t.style.paddingTop=r.top+'px';t.style.paddingBottom='0';
+  }
+}
+// 表を描き直したとき・入力したとき・画面の幅が変わったときに合わせ直す
+new MutationObserver(()=>requestAnimationFrame(()=>fitMemos())).observe(g,{childList:true});
+g.addEventListener('input',e=>{if(e.target.matches('textarea.memo,textarea.dmemo'))fitMemos(e.target.closest('td')||g)});
+{let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>fitMemos(),200)})}
+try{document.fonts&&document.fonts.ready.then(()=>{memoFitCache.clear();fitMemos()})}catch(e){}
 // Enterで確定して、すぐ下の人の同じ日へ（Shift+Enterは改行）
 g.addEventListener('keydown',e=>{const t=e.target;if(!t.matches('textarea.memo,textarea.dmemo')||e.key!=='Enter'||e.shiftKey||e.isComposing)return;
   e.preventDefault();
@@ -1430,11 +1526,13 @@ function checkMembers(ms){
       if(x.k===mk&&i>0){const pv=span(seq[i-1].v);if(sp&&pv){const gap=sp[0]+1440-pv[1];if(gap<11*60){list.push({no:m.no,label:m.label,k:'gap',d:x.d,t:`${x.d}日：前の勤務の終わりから ${ft(Math.max(gap,0))} しか空いていません`});(issues[m.no]=issues[m.no]||new Set()).add(x.d)}}}
     });
     // 法定休日に勤務予定（法定休日の休出、またはもともと法定休日の日にシフト）が入っていないか
-    {for(let d=1;d<=N;d++){const v=cell(m.no,d);if(!kindById(v[0])||v[2])continue;
-      if(v[6]==='法'||(!v[6]&&baseOff(m.no,mk,d)==='法')){list.push({no:m.no,label:m.label,k:'legal',d,t:`${d}日：法定休日に勤務予定が入っています`});(issues[m.no]=issues[m.no]||new Set()).add(d)}}}
+    // もともと法定休日の日の勤務は、その月の法定休日が基準より足りないときだけ知らせる（足りていれば、ほかの日で法定休日をとれている扱い）
+    {const hShort=counts(m.no,mk).h<baseOf(m.no,mk).h;
+     for(let d=1;d<=N;d++){const v=cell(m.no,d);if(!kindById(v[0])||v[2])continue;
+      if(v[6]==='法'||(!v[6]&&hShort&&baseOff(m.no,mk,d)==='法')){list.push({no:m.no,label:m.label,k:'legal',d,t:`${d}日：法定休日に勤務予定が入っています`});(issues[m.no]=issues[m.no]||new Set()).add(d)}}}
     // 初回登録時から日数が変わっていないか
     const c=counts(m.no,mk),b=baseOf(m.no,mk);
-    if(c.w!==b.w)list.push({no:m.no,label:m.label,k:'w',n:c.w-b.w,d:0,t:(tofuTarget(m.no,mk)?`労働日数が ${c.w}日 です（とうふ工房の基準は ${b.w}日：休み10日${TOFU_STD.has(m.no)?'ではなく、ほかのチームと同じ日数':''}）`:`労働日数が初回登録時の ${b.w}日 から ${c.w}日 に変わっています`)+(c.w>b.w?'（休日出勤なら、そのマスを「休出」にしてください）':'')});
+    if(wDev(m.no,c,b))list.push({no:m.no,label:m.label,k:'w',n:c.w-b.w,d:0,t:(tofuTarget(m.no,mk)?`労働日数が ${c.w}日 です（とうふ工房の基準は ${b.w}日：休み10日${isTofuStd(m.no)?'ではなく、ほかのチームと同じ日数':''}）`:`労働日数が初回登録時の ${b.w}日 から ${c.w}日 に変わっています`)+(c.w>b.w?'（休日出勤なら、そのマスを「休出」にしてください）':'')});
     if(c.h!==b.h)list.push({no:m.no,label:m.label,k:'h',n:c.h-b.h,d:0,t:(tofuTarget(m.no,mk)?`法定休日数が ${c.h}日 です（基準はほかのチームと同じ ${b.h}日）`:`法定休日数が初回登録時の ${b.h}日 から ${c.h}日 に変わっています`)});
     // 週6日勤務（土曜起算の土〜金。月をまたぐ週は前月・翌月の入力も数える。休日出勤は数えない）
     const [y,mo]=mk.split('-').map(Number);const s0=new Date(y,mo-1,1);s0.setDate(1-((s0.getDay()+1)%7));
