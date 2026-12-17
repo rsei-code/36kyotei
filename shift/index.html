@@ -1834,7 +1834,7 @@ const hkAuto=K=>Math.round(workMin(K)/6)/10;
 const hkHours=(v,K)=>(v[4]??'')!==''?+v[4]:hkAuto(K);
 // 配布用PDFの右の集計（画面の右の集計と同じ並び）
 const SUMCOLS=[{j:'所定労働時間',e:'Sched. Hours',w:52,cls:''},{j:'労働日',e:'Work Days',w:40,cls:''},{j:'法休',e:'Legal Hol.',w:40,cls:''},{j:'残業+休出',e:'Overtime',w:50,cls:'ot'}];
-// MCチームの夜勤の行：週（土〜金）ごとの箱に、その週に夜勤（20:00以降に始まるシフト）を担当する日本人の名前
+// MCチームの夜勤の行：週（土〜金）ごとの箱に、その週に夜勤（20:00以降に始まるシフト）を担当する日本人の名前（配布用PDFに載せない人も含む）
 function nightRowHTML(ms,N){
   const jp=ms.filter(m=>natOf(m.no)!=='fr'||isHaken(m.no)),isNight=K=>!!K&&tm(K.s)!=null&&tm(K.s)>=20*60;   // 派遣（8000番以降）は日本人として扱う
   const segs=[];let st=1;
@@ -1842,8 +1842,8 @@ function nightRowHTML(ms,N){
   const cells=segs.map(([a,b])=>{const cnt=new Map();
     for(const m of jp)for(let d=a;d<=b;d++){const v=cell(m.no,d);if(!v[2]&&isNight(kindById(v[0])))cnt.set(m.no,(cnt.get(m.no)||0)+1)}
     const names=[...cnt.entries()].sort((x,y)=>y[1]-x[1]).map(([no])=>esc((S.members.find(x=>x.no===no)||{}).name||no));
-    return `<td class="ngc" colspan="${b-a+1}">${names.join('・')}</td>`}).join('');
-  return `<table class="st ngt"><colgroup><col style="width:150px">${'<col>'.repeat(N)}${SUMCOLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><tbody><tr><td class="ngl">夜勤（20:00〜・22:00〜）<small>Night Shift</small></td>${cells}<td class="ngf" colspan="${SUMCOLS.length}"></td></tr></tbody></table>`;
+    return `<td class="ngc ${b-a+1<=2?'nar':''}" colspan="${b-a+1}" title="${names.join('・')}">${names.join('・')}</td>`}).join('');
+  return `<table class="st ngt"><colgroup><col style="width:150px">${'<col>'.repeat(N)}${SUMCOLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><tbody><tr><td class="ngl">夜勤<small>Night Shift</small></td>${cells}<td class="ngf" colspan="${SUMCOLS.length}"></td></tr></tbody></table>`;
 }
 function sheetHTML(o){
   // 固定の人は配布用PDFに載せない
@@ -1863,7 +1863,8 @@ function sheetHTML(o){
   const evHTML=evs.length?`<div class="evh">【EVENT】</div><div class="evw">${evTable(evs.slice(0,half))}${evs.length>1?evTable(evs.slice(half)):'<div></div>'}</div>`:'';
   // MCチームだけ：夜勤（20:00〜・22:00〜に始まるシフト）を担当する日本人の名前を、週（土〜金）ごとに1つの箱で出す
   // 夜勤の行で問題が起きても、PDFそのものは作る（原因は画面の下に出す）
-  let night='';if(/MCチーム/.test(o)){try{night=nightRowHTML(ms,N)}catch(e){console.error(e);setTimeout(()=>toast('夜勤の行を作れませんでした（PDFは夜勤の行なしで作ります）：'+e.message),3000)}}
+  // 配布用PDFでチェックを外した人（表に載せない人）も、夜勤の担当なら名前を出す
+  let night='';if(/MCチーム/.test(o)){try{const keep2=org;org=o;const all=members(true,true);org=keep2;night=nightRowHTML(all,N)}catch(e){console.error(e);setTimeout(()=>toast('夜勤の行を作れませんでした（PDFは夜勤の行なしで作ります）：'+e.message),3000)}}
   // 1人2段（上：シフト、下：残業・休出の時間）。1人分の高さをページに収まるように決める
   // 人数が多くて入りきらないときは、PDFにするときにページ全体を縮小して1枚に収める
   const per=Math.min(48,Math.floor((560-(evs.length?30+half*17:0)-(night?26:0))/Math.max(ms.length,1)));
@@ -1889,8 +1890,8 @@ function sheetHTML(o){
       otRow.push(`<td class="otc ${we?'we':''}">${o2t||''}</td>`);
     }
     const c=counts(m.no,mk),vals=[Math.round(min/6)/10||'',c.w,c.h,Math.round(ot*10)/10||''];
-    h+=SUMCOLS.map((x,i)=>`<td class="hr h1 ${x.cls}">${vals[i]}</td>`).join('')+'</tr>';
-    h+=`<tr class="otr" style="height:${otH}px"><td class="nm n2"><small>${esc(m.no)}</small></td>${otRow.join('')}${SUMCOLS.map(x=>`<td class="hr h2"></td>`).join('')}</tr>`;
+    h+=SUMCOLS.map((x,i)=>`<td class="sv h1 ${x.cls}">${vals[i]}</td>`).join('')+'</tr>';
+    h+=`<tr class="otr" style="height:${otH}px"><td class="nm n2"><small>${esc(m.no)}</small></td>${otRow.join('')}${SUMCOLS.map(x=>`<td class="sv h2"></td>`).join('')}</tr>`;
   }
   h+='</tbody></table>';
   return `<div class="sp"><div class="t1">MASUDA WORK SCHEDULE</div>
@@ -1912,17 +1913,17 @@ const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:
 .st td.n1{border-bottom:0!important;vertical-align:bottom}.st td.n2{border-top:0!important;vertical-align:top;text-align:left;padding:0 5px;line-height:1}
 .st td.h1{border-bottom:0!important;vertical-align:bottom;line-height:1.1}.st td.h2{border-top:0!important;background:#fff}
 .ngt{margin-top:2px}.ngt td{height:24px;border:1px solid #888!important}.ngt td.ngl{text-align:left;padding:0 5px;font-size:9.5px;font-weight:700;line-height:1.1;background:#f2f2f2}.ngt td.ngl small{display:block;font-size:7.5px;font-weight:500;color:#555}
-.ngt td.ngc{font-size:11px;font-weight:700;white-space:normal;line-height:1.15;padding:0 3px;background:#eef2fb}.ngt td.ngf{border:0!important}
+.ngt td.ngc{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.15;padding:0 2px;background:#eef2fb}.ngt td.ngc.nar{font-size:7.5px;letter-spacing:-.03em}.ngt td.ngf{border:0!important}
 .st .we{background:#d9d9d9}.st .sun{color:#c62828}.st .sat{color:#1f55b8}
 .st td.nm{text-align:left;padding:0 5px;font-size:10px;line-height:1.1}.st td.nm div{font-weight:700;overflow:hidden;text-overflow:ellipsis}.st td.nm small{color:#666;font-size:8px}
 .st td{position:relative}.st td .l{font-size:12px;font-weight:800;line-height:1.05}.st td .l.pl{font-size:9px}.st td .e{font-size:9px;line-height:1;color:#333}
 .st td .hq{position:absolute;bottom:0;right:1px;font-size:7px;color:#c62828;font-weight:800;line-height:1}
-.st tr.otr td{border-top:1px dashed #bbb}.st tr:not(.otr) td:not(.nm):not(.hr){border-bottom:0}
+.st tr.otr td{border-top:1px dashed #bbb}.st tr:not(.otr) td:not(.nm):not(.sv){border-bottom:0}
 .st td.otc{font-size:11px;font-weight:800;color:#c62828;line-height:1;background:#fff}.st td.otc.we{background:#d9d9d9}
-.st td.nm,.st td.hr{border-bottom:1.5px solid #555}.st tr.otr td{border-bottom:1.5px solid #555}
+.st td.nm,.st td.sv{border-bottom:1.5px solid #555}.st tr.otr td{border-bottom:1.5px solid #555}
 .lgc{display:inline-block;padding:1px 7px;margin-right:5px;border-radius:4px;font-weight:700;font-size:11px}.lgc.pd{background:#f9c9d3}
 .st td.pd{background:#f9c9d3}.st td.fr{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.6) 4px 6px)!important}
-.st td.hr{font-weight:700;font-size:12px}.st td.hr.ot{color:#c62828}
+.st td.sv{font-weight:700;font-size:12px;text-align:center}.st td.sv.ot{color:#c62828}
 .ft{margin-top:auto;font-size:9px;line-height:1.35;color:#555}.ft div+div{margin-top:1px}.t2 .mk{margin-left:auto;font-size:11px;color:#444;white-space:nowrap}
 .st td .evm{position:absolute;top:0;left:0;width:0;height:0;border-top:8px solid #1c7ed6;border-right:8px solid transparent}
 .evh{font-size:13px;font-weight:800;margin-top:4px}.evw{display:grid;grid-template-columns:1fr 1fr;gap:16px}
