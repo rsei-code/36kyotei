@@ -196,11 +196,12 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .seg button{border:none;border-radius:0;background:none;padding:6px 14px;color:var(--ink-2)}
 .seg button.on{background:var(--accent);color:#fff;font-weight:600}
 body[data-mode=genba] .admin-only{display:none!important}
-/* 人事・労務の画面ではシフト表は閲覧だけ（入力ボタン・取り消しを出さない） */
-body[data-mode=admin] #pal,body[data-mode=admin] .hist,body[data-mode=admin] .outbtn{display:none!important}
+/* 人事のアカウントでは、人事・労務の画面でも現場の画面でもシフト表は閲覧だけ（入力ボタン・取り消し・初期値に戻すを出さない）。
+   配布用PDF・勤怠取り込みデータは現場の画面で出せる */
+body.ro #pal,body.ro .hist,body.ro #btnReset,body[data-mode=admin] .outbtn{display:none!important}
 .ronote{display:none;font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 12px}
-body[data-mode=admin] .ronote{display:block}
-body[data-mode=admin] .g td.c{cursor:default}
+body.ro .ronote{display:block}
+body.ro .g td.c,body.ro .g.tg .ts{cursor:default}
 .g tfoot th,.g tfoot td{height:20px;font-size:11px;color:var(--ink-2)}
 .g tbody tr.mb th,.g tbody tr.mb td{border-bottom:1px solid var(--border)}
 /* とうふ工房：業務メモ */
@@ -378,7 +379,7 @@ details>summary{cursor:pointer}
       <div class="outbtn noprint"><button id="btnPdf" title="表示中の部署のシフト表をPDFにします（全部署を表示中なら部署ごと。ＣＮＣ1・2チームのまとめて編集なら1枚にまとめます。とうふ工房は女性・男性の表ごとに、日曜始まりの1週間で1枚）"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>配布用PDF</button><button id="btnCsv" class="primary" title="勤怠システム（カオナビ）にそのまま取り込める予定実績CSV（Shift-JIS）を出力します。表示中の部署の全員（派遣社員＝8000番以降は除く）。出力する人と日にち（1か月分・期間）を選べます。エラーがあるときは出力しません"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>勤怠取り込みデータ</button></div>
       </div>
       <div class="pal" id="pal" role="toolbar" aria-label="入力するシフト"></div>
-      <div class="ronote noprint">人事・労務の画面では、シフト表は閲覧だけです（シフト・残業・休出・メモは変えられません）。</div>
+      <div class="ronote noprint">人事・労務のアカウントでは、シフト表は閲覧だけです（シフト・残業・休出・メモは変えられません）。</div>
     </div>
     <div class="w6bar" id="w6bar" role="alert"></div>
     <div class="tfwk noprint" id="tfWeeks"></div>
@@ -1244,9 +1245,9 @@ function select(no,d,k,el){
 }
 // マスにシフトを入れる（とうふ工房の画面では、そのマスの月として入れる）
 function paint(c){atMk(c.dataset.k||mk,()=>applyBrush(c.dataset.no,+c.dataset.d,brush));quick(c)}
-// 人事・労務の画面ではシフト表を変えられない
-const gridRO=()=>mode==='admin';
-const roToast=()=>toast('人事・労務の画面では変更できません');
+// 人事のアカウントでは、どちらの画面でもシフト表を変えられない（変えられるのは現場のアカウントだけ）
+const gridRO=()=>Net.admin||mode==='admin';
+const roToast=()=>toast('人事・労務のアカウントではシフト表を変更できません');
 const g=$('#g');
 g.addEventListener('pointerdown',e=>{
   const c=e.target.closest('.c');if(!c)return;e.preventDefault();select(c.dataset.no,+c.dataset.d,c.dataset.k,c);if(brush==='SEL'||gridRO())return;begin();painting=true;paint(c)});
@@ -1662,7 +1663,7 @@ function csvBlocked(sel,from,to){
 const csvOff=o=>new Set((S.pdfOff||{})['csv:'+o]||[]);
 // 勤怠取り込みCSV：出力する人を選んでから出す（最初は全員にチェック。エラーのチェックも選んだ人だけ）
 $('#btnCsv').onclick=()=>{
-  if(gridRO())return;
+  if(mode==='admin')return;
   const all=csvMembers(),byOrg=new Map();all.forEach(m=>{if(!byOrg.has(m.org))byOrg.set(m.org,[]);byOrg.get(m.org).push(m)});
   const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}"> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" ${csvOff(m.org).has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
   showModal(`<h2>勤怠取り込みデータ</h2>${csvSteps(1)}<p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをデータに入れます（派遣社員は入りません）。この選択は部署ごとに覚えて、次の月にも使います。</p>
@@ -2105,7 +2106,7 @@ function tofuEditor(o,cfg){
   return `${w.length?`<div class="tfwarn">${w.join('<br>')}</div>`:''}`;
 }
 $('#btnPdf').onclick=()=>{
-  if(gridRO())return;
+  if(mode==='admin')return;
   const list=orgList(org),tofus=list.filter(isTofu),others=list.filter(o=>!isTofu(o));
   const cfgs={};tofus.forEach(o=>cfgs[o]=tofuCfg(o));
   const grp=o=>{const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no));org=keep;const off=pdfOff(o);
@@ -2144,7 +2145,7 @@ $('#orgSel').onchange=e=>{org=e.target.value;S.ui.org=org;save();sel=null;tofuWk
 /* 画面の切替：現場管理者（シフト入力・印刷・配布用PDF）／人事・労務管理者（全部署の表示、チェック、CSV出力、メンバー・種類・休日の設定、取り込み）
    単体版では誰でも切り替えられる。36協定レポートとつなぐときに、権限「人事」の人だけが開けるようにする */
 let mode=Net.admin?(S.ui.mode==='genba'?'genba':'admin'):'genba';
-function setMode(m){if(!Net.admin)m='genba';mode=m;S.ui.mode=m;save();document.body.dataset.mode=m;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+function setMode(m){if(!Net.admin)m='genba';mode=m;S.ui.mode=m;save();document.body.dataset.mode=m;document.body.classList.toggle('ro',gridRO());document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   if(m==='genba'&&org==='*'){org=orgs()[0];S.ui.org=org}fillOrgs();sel=null;render();renderSide()}
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function setNat(v){nat=v;S.ui.nat=v;save();sel=null;render();renderSide()}
