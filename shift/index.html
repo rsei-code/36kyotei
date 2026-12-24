@@ -196,13 +196,15 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .seg button{border:none;border-radius:0;background:none;padding:6px 14px;color:var(--ink-2)}
 .seg button.on{background:var(--accent);color:#fff;font-weight:600}
 body[data-mode=genba] .admin-only{display:none!important}
-/* 人事のアカウントでは、人事・労務の画面でも現場の画面でもシフト表は閲覧だけ（入力ボタン・取り消し・初期値に戻すを出さない）。
-   配布用PDF・勤怠取り込みデータは現場の画面で出せる */
-body.ro #pal,body.ro .hist,body.ro #btnReset,body[data-mode=admin] .outbtn{display:none!important}
+/* 人事のアカウントでは、人事・労務の画面でも現場の画面でもシフト表は閲覧だけ（変更しようとすると roToast で知らせる）。
+   現場の画面は、入力ボタン・取り消し・初期値に戻すも含めて現場のアカウントと同じ見た目にする。
+   人事・労務の画面では出さない。配布用PDF・勤怠取り込みデータは現場の画面で出せる */
+body[data-mode=admin] #pal,body[data-mode=admin] .hist,body[data-mode=admin] #btnReset,body[data-mode=admin] .outbtn{display:none!important}
 .ronote{display:none;font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 12px}
-body.ro .ronote{display:block}
-body.ro .g td.c,body.ro .g.tg .ts{cursor:default}
+body[data-mode=admin] .ronote{display:block}
+body[data-mode=admin] .g td.c,body[data-mode=admin] .g.tg .ts{cursor:default}
 .g tfoot th,.g tfoot td{height:20px;font-size:11px;color:var(--ink-2)}
+.g tfoot tr.cnct th,.g tfoot tr.cnct td{height:26px;font-size:13px;color:var(--ink)}.g tfoot tr.cnct th{font-size:12px;white-space:nowrap}.cnct th small{font-size:9px;font-weight:400;color:var(--muted);margin-left:3px}
 .g tbody tr.mb th,.g tbody tr.mb td{border-bottom:1px solid var(--border)}
 /* とうふ工房：業務メモ */
 /* とうふ工房：紙の勤務表と同じ「日曜始まりの1週間」の画面 */
@@ -286,6 +288,8 @@ table.f{border-collapse:collapse;width:100%}
 .evform input[type=text]{width:220px}.evform select{max-width:220px}
 .g td.c.hwk,.g td.c.fxw{position:relative;box-shadow:inset 0 0 0 2.5px #e8590c}.g td.c.hwk.hwl{box-shadow:inset 0 0 0 2.5px #c92a2a}.g td.c.fxw{box-shadow:inset 0 0 0 2.5px #7048e8}
 .hwb{position:absolute;right:0;bottom:0;font:800 10px/1 system-ui;font-style:normal;color:#fff;background:#e8590c;padding:2px 3px 1px;border-radius:4px 0 0 0;letter-spacing:0}.hwb.leg{background:#c92a2a}.hwb.fx{background:#7048e8}
+/* CNC2への応援の印。時刻が隠れないように上に寄せる。休出と重なる日は左下に出す */
+.g td.c.sup{position:relative}.g td.c.sup:not(.hwk):not(.sel):not(.w6):not(.bad){box-shadow:inset 0 0 0 2.5px #0b7285}.hwb.sup{background:#0b7285}.g td.c.sup.t2{vertical-align:top;padding-top:4px}.g td.c.sup.hwk .hwb{font-size:9px;padding:2px 1px 1px}.hwb.sup.up{right:auto;left:0;border-radius:0 4px 0 0}
 .g td.c .off.fk{color:#7048e8;font-weight:800}
 .g td .hwh{font-size:11px;font-weight:700;color:var(--critical)}
 #omenu{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column;min-width:180px}
@@ -293,7 +297,7 @@ table.f{border-collapse:collapse;width:100%}
 .g textarea.msel{background:rgba(42,120,214,.16)!important;box-shadow:inset 0 0 0 1px var(--accent)}
 .g input.oti.osel{background:rgba(42,120,214,.2);box-shadow:inset 0 0 0 1px var(--accent)}
 .g input.oti.hkx{font-weight:800;border-bottom-style:dotted}.g input.oti.hkx.man{background:var(--warning-bg);border-bottom:1px solid var(--critical)}
-.pal .cur.hw{background:#c92a2a}.pal .cur.chg{background:#7048e8}
+.pal .cur.hw{background:#c92a2a}.pal .cur.chg{background:#7048e8}.pal .cur.sup{background:#0b7285}
 .g td.c.ev{position:relative}.g td.c.ev::before{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#1c7ed6;box-shadow:0 0 0 1.5px #fff}
 .adm{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) 200px;gap:12px;align-items:start}
 .adm .card{margin:0;display:flex;flex-direction:column}
@@ -760,8 +764,11 @@ function normKinds(){
 }
 const HUE={'通常':140,'一般':160,'実習生':205,'昼勤':45,'夜勤':270,'他':0};
 // 色は開始時刻の時間帯でそろえる（早朝＝橙、日勤＝緑、昼から＝青、夕方＝黄、夜勤＝紫）。休憩違い（②③）は少しずらす
-function hueOf(k){const s=tm(k.s)??480,v=(String(k.code||'').match(/[②-⑨]/)||[''])[0];const off=v?(CIRC.indexOf(v)+1)*14:0;
-  return bandHue(s)+off}
+// ＣＮＣ1・2チームは、7時台に始まるシフトを黄色にして、8:00始まり（緑）と見分けやすくする
+const isCNC=o=>o==='@CNC'||/ＣＮＣ[12]チーム/.test(o||'');
+const cnc7=(s,o)=>isCNC(o)&&s>=420&&s<480;
+function hueOf(k,o){const s=tm(k.s)??480,v=(String(k.code||'').match(/[②-⑨]/)||[''])[0];const off=v?(CIRC.indexOf(v)+1)*14:0;
+  return (cnc7(s,o)?48:bandHue(s))+off}
 const bandOf=s=>s<360?0:s<600?1:s<900?2:s<1080?3:4;
 const bandHue=s=>[28,130,200,52,270][bandOf(s)];
 /* 同じ時間帯（同じ色）の中では、開始が早いほど濃く・遅いほど薄くする。
@@ -771,7 +778,7 @@ function shadeMap(o){
   if(shadeCache[o])return shadeCache[o];
   const ids=new Set(o==='*'||isGrp(o)?orgList(o).flatMap(x=>deptKindsFor(x)):deptKindsFor(o));
   const ks=S.kinds.filter(k=>ids.has(k.id)&&tm(k.s)!=null&&tm(k.e)!=null);
-  const bands={};ks.forEach(k=>{const b=bandOf(tm(k.s)),key=tm(k.s)+'-'+tm(k.e);(bands[b]=bands[b]||new Map()).set(key,[tm(k.s),tm(k.e)])});
+  const bands={};ks.forEach(k=>{const b=cnc7(tm(k.s),o)?'c7':bandOf(tm(k.s)),key=tm(k.s)+'-'+tm(k.e);(bands[b]=bands[b]||new Map()).set(key,[tm(k.s),tm(k.e)])});
   const lo={};
   for(const b in bands){const L=[...bands[b]].sort((x,y)=>x[1][0]-y[1][0]||x[1][1]-y[1][1]),n=L.length;
     L.forEach(([key],i)=>lo[key]=n<2?0:Math.round(-14+18*i/(n-1)))}
@@ -780,9 +787,9 @@ function shadeMap(o){
 const memOrg=no=>(S.members.find(m=>m.no===no)||{}).org||org;
 const loOf=(K,o)=>shadeMap(o==null?org:o)[tm(K.s)+'-'+tm(K.e)]||0;
 // 画面用：シフトの色（ボタン・マス・一覧で共通）
-const kStyle=(K,o)=>`--h:${hueOf(K)};--lo:${loOf(K,o)}`;
+const kStyle=(K,o)=>`--h:${hueOf(K,o==null?org:o)};--lo:${loOf(K,o)-(cnc7(tm(K.s),o==null?org:o)?11:0)}`;
 // PDF用：明るい画面と同じ色
-const kColor=(K,o)=>`hsl(${hueOf(K)} 70% ${88+loOf(K,o)}%)`;
+const kColor=(K,o)=>`hsl(${hueOf(K,o)} ${cnc7(tm(K.s),o)?90:70}% ${(cnc7(tm(K.s),o)?80:88)+loOf(K,o)}%)`;
 const byTime=(a,b)=>(tm(a.s)-tm(b.s))||(tm(a.e)-tm(b.e))||String(a.code).localeCompare(String(b.code),'ja');
 const sortIds=ids=>ids.map(kindById).filter(k=>k&&!k.hidden).sort(byTime).map(k=>k.id);
 function deptKinds(){
@@ -821,16 +828,17 @@ function palItems(){
   return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:tv?'休憩'+breaks(k).min+'分':brLabel(k),tip:tv?kindTip(k):natTag(k)+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:gOf(k),key:i<9?String(i+1):i===9?'0':''})),
     {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'#K',label:'休出',sub:'休日出勤',key:'K',hk:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'},
     ...(isMC(org)&&!tv?[{b:'#FS',label:'振出',sub:'振替出勤',fx:1,tip:'振替出勤の印を付けます（先にシフトを入れてから押す。もう一度押すと外れます）。シフト表と配布用PDFにだけ出ます'},{b:'#FK',label:'振休',sub:'振替休日',fx:1,tip:'振替休日にします（所定休日として数えます。もう一度押すと、ふつうの所定休日に戻ります）。シフト表と配布用PDFにだけ出ます'}]:[]),
-    ...(tv?[{b:'#CH',label:'変更',sub:'変更の印',fx:1,tip:'シフトを変更したところに印を付けます（もう一度押すと外れます）。シフトや日数は変わりません。シフト表と配布用PDFにだけ出ます'}]:[])];
+    ...(tv?[{b:'#CH',label:'変更',sub:'変更の印',fx:1,tip:'シフトを変更したところに印を付けます（もう一度押すと外れます）。シフトや日数は変わりません。シフト表と配布用PDFにだけ出ます'}]:[]),
+    ...(isCNC(org)?[{b:'#OE',label:'応援',sub:'CNC2へ',sup:1,tip:'CNC2への応援の印を付けます（もう一度押すと外れます）。シフトや日数は変わりません。シフト表と配布用PDFにだけ出ます'}]:[])];
 }
 function renderPal(){
   document.body.classList.toggle('tofu',tofuView());
   const it=palItems();
-  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#e8590c;color:#e8590c;font-weight:800':x.fx?'border-color:#7048e8;color:#7048e8;font-weight:800':''}">${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
+  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#e8590c;color:#e8590c;font-weight:800':x.fx?'border-color:#7048e8;color:#7048e8;font-weight:800':x.sup?'border-color:#0b7285;color:#0b7285;font-weight:800':''}">${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
   const grp=(g,lab)=>{const L=it.filter(x=>x.g===g);return L.length?`<span class="pgp ${g}"><span class="pgl">${lab}</span>${L.map(btn).join('')}</span>`:''};
   $('#pal').innerHTML=`<span class="lb" title="選択中のボタンをもう一度押すと、選択が外れます（マスを押してもシフトは変わらず、選ぶだけになります）">入力</span>`+
     (tofuView()?`<span class="pgp etc">${it.filter(x=>x.g).map(btn).join('')}</span>`:grp('jp','日本人用')+grp('fr','外国人用')+grp('both','共通'))+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
-    (brush!=='SEL'&&kindById(brush)&&tofuView()?`<span class="cur both">選択中：${esc(kindById(brush).code)}</span>`:brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindById(brush).both?'both':kindNat(kindById(brush))}">選択中：${kindById(brush).both?'共通':kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：シフトを入れたマスを押すと休日出勤になります（労働日数のアラートが消えます）。もう一度押すと元に戻ります</span>':brush==='#CH'?'<span class="cur chg">変更：押したマスに「変更」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':'');
+    (brush!=='SEL'&&kindById(brush)&&tofuView()?`<span class="cur both">選択中：${esc(kindById(brush).code)}</span>`:brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindById(brush).both?'both':kindNat(kindById(brush))}">選択中：${kindById(brush).both?'共通':kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：シフトを入れたマスを押すと休日出勤になります（労働日数のアラートが消えます）。もう一度押すと元に戻ります</span>':brush==='#CH'?'<span class="cur chg">変更：押したマスに「変更」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':brush==='#OE'?'<span class="cur sup">応援：押したマスに「CNC2への応援」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':'');
 }
 // 選択中のボタンをもう一度押すと選択が外れる（マスを押しても選ぶだけ）
 $('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=brush===b.dataset.b?'SEL':b.dataset.b;renderPal()});
@@ -841,7 +849,10 @@ const autoOff=(d,no)=>offFor(no,mk,d);
 const FX='§',fxOf=v=>{const t=String(v&&v[5]||'').slice(1);return String(v&&v[5]||'')[0]===FX&&(t==='振出'||t==='振休')?t:''},isMC=o=>/MCチーム/.test(o||'');
 /* ===== とうふ工房の「変更」の印：月の途中でシフトを変えたところの目印。画面と配布用PDFに出すだけで、日数の計算・勤怠取り込みCSVには関係しない =====
    業務メモ欄（v[5]）の先頭に「§変更§」を付けて持つ（いまの保存の仕組みのまま残るように）。業務メモを読むときは必ず memoOf を使う */
-const CHG='§変更§',chgOf=v=>String(v&&v[5]||'').startsWith(CHG),memoOf=v=>{const t=String(v&&v[5]||'');return t.startsWith(CHG)?t.slice(CHG.length):t};
+const CHG='§変更§',chgOf=v=>String(v&&v[5]||'').startsWith(CHG),memoOf=v=>{const t=String(v&&v[5]||'');for(const M of [CHG,SUP])if(t.startsWith(M))return t.slice(M.length);return t};
+/* ===== ＣＮＣ1・2チームの「応援」の印（CNC2への応援）：とうふ工房の「変更」と同じで、印を付けるだけ。日数・時間・人数の計算と勤怠取り込みCSVには関係しない ===== */
+const SUP='§応援§',supOf=v=>String(v&&v[5]||'').startsWith(SUP);
+const supHTML=v=>supOf(v)?`<i class="hwb sup ${v[6]&&!v[2]?'up':''}">応援</i>`:'';
 function cellInner(v,no){
   const [k,,lv]=v;
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
@@ -858,6 +869,7 @@ function cellHTML(m,d,H){
   else if(v[0]==='所'&&fxOf(v)==='振休'){inner=`<span class="off set fk">振休</span>`;title='振替休日（所定休日として数えます）'}
   else if(v[0]==='所'||v[0]==='法'){inner=`<span class="off set ${v[0]==='法'?'leg':''}">${v[0]==='法'?'法休':'所休'}</span>`;title=v[0]==='法'?'法定休日':'所定休日'}
   else{const a=autoOff(d,m.no);inner='';title='未入力（CSVでは'+(a==='法'?'法定休日':'所定休日')+'として出力）'}
+  if(supOf(v)){cls+=' sup';inner+=supHTML(v);title='【CNC2への応援】\n'+title}
   if(evs)title+='\n【イベント】'+evs.join('、');
   return `<td class="${cls} ${w===6?'sat':w===0?'sun':''} ${H.has(d)&&!ci?'hd':''} ${bad?'bad':''} ${w6?'w6':''} ${evs?'ev':''}" style="${style}" title="${esc(title)}" tabindex="-1" data-no="${esc(m.no)}" data-d="${d}">${inner}</td>`;
 }
@@ -941,9 +953,17 @@ function render(){
     }
   }
   h+='</tbody><tfoot>';
+  if(isCNC(org)){
+    // ＣＮＣ1・2チーム：どちらのチームを表示中でも、7:00始まりと8:00始まりの人数を2チーム合計で出す（年休の人は数えない）
+    const cm=S.members.filter(m=>isCNC(m.org)&&(!isFixed(m.no)||showFixed()));
+    for(const t of [420,480]){h+=`<tr class="cnct" title="${ft(t)}に始まるシフトの人数（ＣＮＣ1・2チームの合計。年休の人は数えません）"><th class="nm">${ft(t)}～<small>CNC1・2合計</small></th>`;
+      for(let d=1;d<=N;d++){const n=cm.filter(m=>{const v=cell(m.no,d),K=kindById(v[0]);return K&&!v[2]&&tm(K.s)===t}).length;h+=`<td><b>${n||''}</b></td>`}
+      h+='<td colspan="4" class="sumfill"></td></tr>'}
+  }else{
   for(const id of deptKinds()){const K=kindById(id);const row=[];let any=0;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return v[0]===id&&!v[2]}).length;any+=n;row.push(`<td>${n||''}</td>`)}
     if(any)h+=`<tr><th class="nm">${esc(K.code)}${kindNat(K)==='fr'&&!tofuView()?'（外）':''} の人数</th>${row.join('')}<td colspan="4" class="sumfill"></td></tr>`}
   h+=`<tr><th class="nm">出勤の合計</th>`;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return kindById(v[0])&&!v[2]}).length;h+=`<td><b>${n||''}</b></td>`}h+='<td colspan="4" class="sumfill"></td></tr>';
+  }
   $('#g').innerHTML=h+'</tfoot>';
   if(sel){const c=cellEl(sel.no,sel.d);if(c)c.classList.add('sel')}
   $('#btnUndo').disabled=!hist.length;$('#btnRedo').disabled=!redo.length;
@@ -1052,11 +1072,11 @@ function setMemo(no,d,t){
   const M=month(mk);M[no]=M[no]||{};const nv=cur.slice();nv[5]=(chgOf(cur)?CHG:'')+t;
   if(isEmpty(nv)&&!nv[3])delete M[no][d];else M[no][d]=pack(nv);
 }
-// 「変更」の印だけを付け外しする（シフト・業務メモ・初期値の印はそのまま）
-function setChg(no,d){
-  const cur=cell(no,d),on=!chgOf(cur);
+// 「変更」「応援」の印（mark）だけを付け外しする（シフト・業務メモ・初期値の印はそのまま）
+function setChg(no,d,mark=CHG){
+  const cur=cell(no,d),on=!String(cur[5]||'').startsWith(mark);
   if(group){if(group.chOn===undefined)group.chOn=on;if(group.chOn!==on)return;group.push([no,d,cur.slice(),mk])}   // ドラッグ中は最初のマスに合わせる
-  const M=month(mk);M[no]=M[no]||{};const nv=cur.slice();nv[5]=(on?CHG:'')+memoOf(cur);
+  const M=month(mk);M[no]=M[no]||{};const nv=cur.slice();nv[5]=(on?mark:'')+memoOf(cur);
   if(isEmpty(nv)&&!nv[3])delete M[no][d];else M[no][d]=pack(nv);
 }
 // 業務メモの変更を1回分の操作として記録・保存（表は描き直さない＝入力中の欄のフォーカスを外さない）
@@ -1169,6 +1189,7 @@ function autofill(k){
 }
 function applyBrush(no,d,b){
   if(b==='#CH')return setChg(no,d);
+  if(b==='#OE')return setChg(no,d,SUP);
   if(b==='#FS'||b==='#FK')return applyFx(no,d,b);
   const fx=fxOf(cell(no,d)),r=applyBrush0(no,d,b);
   // 振出・振休の印は、その日が振出（ふつうの勤務）・振休（所定休日）のままのときだけ残す
@@ -1250,7 +1271,7 @@ const gridRO=()=>Net.admin||mode==='admin';
 const roToast=()=>toast('人事・労務のアカウントではシフト表を変更できません');
 const g=$('#g');
 g.addEventListener('pointerdown',e=>{
-  const c=e.target.closest('.c');if(!c)return;e.preventDefault();select(c.dataset.no,+c.dataset.d,c.dataset.k,c);if(brush==='SEL'||gridRO())return;begin();painting=true;paint(c)});
+  const c=e.target.closest('.c');if(!c)return;e.preventDefault();select(c.dataset.no,+c.dataset.d,c.dataset.k,c);if(brush==='SEL')return;if(gridRO()){if(mode==='genba')roToast();return}begin();painting=true;paint(c)});
 g.addEventListener('pointerover',e=>{if(!painting)return;
   const c=e.target.closest('.c');if(!c)return;paint(c)});
 addEventListener('pointerup',()=>{if(painting){painting=false;end();if(sel)select(sel.no,sel.d,sel.k,cellEl(sel.no,sel.d,sel.k,sel.idx))}});
@@ -1325,7 +1346,7 @@ g.addEventListener('keydown',e=>{const t=e.target;if(!t.matches('textarea.memo,t
   if(t.dataset.k){const all=[...g.querySelectorAll(`textarea.memo[data-d="${t.dataset.d}"][data-k="${t.dataset.k}"],textarea.dmemo[data-d="${t.dataset.d}"][data-k="${t.dataset.k}"]`)],nx=all[all.indexOf(t)+1];if(nx)nx.focus();else t.blur();return}
   const all=[...g.querySelectorAll(`textarea.memo[data-d="${t.dataset.d}"]`)];const i=t.classList.contains('dmemo')?-1:all.indexOf(t);
   if(all[i+1])all[i+1].focus();else t.blur()});
-function quick(c){if(c.dataset.k){const r=atMk(c.dataset.k,()=>tofuStrip(c.dataset.no,c.dataset.k,+c.dataset.d));c.className='c ts '+r.cls+(c.classList.contains('sel')?' sel':'');c.style.cssText=r.style||'';c.innerHTML=r.html;return}const ci=cellInner(cell(c.dataset.no,+c.dataset.d),c.dataset.no);c.className='c'+(ci?' '+ci.cls:'');c.style.cssText=ci&&ci.style||'';c.innerHTML=ci?ci.html:'·'}
+function quick(c){if(c.dataset.k){const r=atMk(c.dataset.k,()=>tofuStrip(c.dataset.no,c.dataset.k,+c.dataset.d));c.className='c ts '+r.cls+(c.classList.contains('sel')?' sel':'');c.style.cssText=r.style||'';c.innerHTML=r.html;return}const v=cell(c.dataset.no,+c.dataset.d),ci=cellInner(v,c.dataset.no);c.className='c'+(ci?' '+ci.cls:'')+(supOf(v)?' sup':'');c.style.cssText=ci&&ci.style||'';c.innerHTML=(ci?ci.html:'·')+supHTML(v)}
 g.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea')||!sel)return;
   const it=palItems(),key=e.key.toUpperCase();
@@ -1539,11 +1560,11 @@ g.addEventListener('contextmenu',e=>{const t=e.target.closest(MSEL);if(!t)return
 /* 初期値に戻す（現場の画面）：表示中の人の、表示中の月を、平日＝初期シフト・土日と会社休日＝休日に戻す。
    入れたシフト・残業・休出・年休は消える（とうふ工房の業務メモは残す）。押すと確認を出す。取り消し（↶）で元に戻せる */
 $('#btnReset').onclick=()=>{
-  if(gridRO())return;
+  if(gridRO()){roToast();return}
   const ms=members(false);if(!ms.length){toast('この部署のメンバーがいません');return}
   showModal(`<h2 style="color:var(--critical)">シフトを初期値に戻しますか？</h2>
     <p>${mlabel(mk)}・${esc(orgLabel())}${nat!=='all'?`（${natName(nat)}だけ表示中）`:''}の <b>${ms.length}名</b> のシフトを、すべて初期値に戻します。</p>
-    <ul class="small" style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>平日は初期シフト、土日・会社休日は休日になります</li><li>入れたシフト・残業・休出・年休は消えます${ms.some(m=>isTofu(m.org))?'（業務メモは残ります。「変更」の印は消えます）':''}</li><li>間違えたときは、すぐに「↶（取り消し）」で元に戻せます</li></ul>
+    <ul class="small" style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>平日は初期シフト、土日・会社休日は休日になります</li><li>入れたシフト・残業・休出・年休は消えます${ms.some(m=>isTofu(m.org))?'（業務メモは残ります。「変更」の印は消えます）':''}${ms.some(m=>isCNC(m.org))?'（「応援」の印も消えます）':''}</li><li>間違えたときは、すぐに「↶（取り消し）」で元に戻せます</li></ul>
     <p style="font-weight:700">本当に戻してもいいですか？</p>
     <div style="display:flex;gap:8px"><button class="danger" id="rsGo">はい、初期値に戻す</button><button id="rsNo" class="primary">やめる</button></div>`);
   $('#rsNo').onclick=closeModal;setTimeout(()=>$('#rsNo').focus(),30);
@@ -1906,7 +1927,7 @@ function sheetHTML(o){
   let night='';if(isMC(o)){try{night=nightRowHTML(all,N)}catch(e){console.error(e);setTimeout(()=>toast('夜勤の行を作れませんでした（PDFは夜勤の行なしで作ります）：'+e.message),3000)}}
   // 1人2段（上：シフト、下：残業・休出の時間）。1人分の高さをページに収まるように決める
   // 人数が多くて入りきらないときは、PDFにするときにページ全体を縮小して1枚に収める
-  const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0))/Math.max(ms.length,1)));
+  const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0)-(isCNC(o)?24:0))/Math.max(ms.length,1)));
   const otH=Math.max(12,Math.min(15,Math.round(per*.32))),rowH=Math.max(25,per-otH);
   // 氏名が長いときは、欄に入るように文字を小さくする
   const nameFs=s=>{const w=[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:c===' '?.3:.7),0);return Math.max(6.5,Math.min(11.5,Math.floor(101/w*2)/2))};
@@ -1919,15 +1940,15 @@ function sheetHTML(o){
     if(band&&m.org!==last){last=m.org;h+=`<tr class="tm"><td colspan="${N+1+SUMCOLS.length}">${esc(shortOrg(m.org))}</td></tr>`}
     const s=stats(m.no);let a='',b='';
     for(let d=1;d<=N;d++){
-      const v=cell(m.no,d),K=kindById(v[0]),fx=fxOf(v),ev=evMap[m.no]&&evMap[m.no][d]?'<i class="evm"></i>':'';let ot=+v[1]||0,z='';
-      if(v[2])a+=`<td class="lv">${ev}${/時間/.test(v[2])?'時休':/半/.test(v[2])?'半休':'年休'}</td>`;
+      const v=cell(m.no,d),K=kindById(v[0]),fx=fxOf(v),sp=supOf(v),spF=sp?'<i class="hkf sup"></i>':'',ev=evMap[m.no]&&evMap[m.no][d]?'<i class="evm"></i>':'';let ot=+v[1]||0,z='';
+      if(v[2])a+=`<td class="lv">${spF}${ev}${/時間/.test(v[2])?'時休':/半/.test(v[2])?'半休':'年休'}</td>`;
       else if(K){
         // 休出・振出は、マスの下に帯で印を付ける
         const mark=v[6]?'休出':fx==='振出'?'振出':'',mc=v[6]==='法'?'leg':v[6]?'':'fx';if(v[6])ot+=hkHours(v,K);if(mark==='振出')usedFx.add('振出');
-        a+=`<td class="k ${mark?'mk':''}" style="background:${kColor(K,o)}">${mark?`<i class="hkf ${mc}"></i>`:''}${ev}<div class="t">${ft(tm(K.s))}</div><div class="t">${ft(tm(K.e))}</div>${mark?`<div class="bd ${mc}">${mark}</div>`:''}</td>`;
+        a+=`<td class="k ${mark?'mk':''}" style="background:${kColor(K,o)}">${mark?`<i class="hkf ${mc}"></i>`:spF}${ev}<div class="t">${ft(tm(K.s))}</div><div class="t">${ft(tm(K.e))}</div>${mark?`<div class="bd ${mc}">${mark}</div>`:''}</td>`;
       }else if(v[0]==='所'&&fx==='振休'){usedFx.add('振休');a+=`<td class="fk">${ev}振休</td>`}
-      else{const off=v[0]==='所'||v[0]==='法'?v[0]:offFor(m.no,mk,d);z='z';a+=`<td class="z ${off==='法'?'leg':'off'}">${ev}${off==='法'?'法休':'所休'}</td>`}
-      b+=`<td class="o ${z}">${Math.round(ot*10)/10||''}</td>`;
+      else{const off=v[0]==='所'||v[0]==='法'?v[0]:offFor(m.no,mk,d);z='z';a+=`<td class="z ${off==='法'?'leg':'off'}">${spF}${ev}${off==='法'?'法休':'所休'}</td>`}
+      const on=Math.round(ot*10)/10||'';b+=sp?`<td class="o sup ${on?'wn':''}"><i>応援</i>${on}</td>`:`<td class="o ${z}">${on}</td>`;
     }
     const vals=[schedH(m.no,mk)||'',s.w,s.h,Math.round((s.ot+s.hw)*10)/10||''];
     h+=`<tr style="height:${rowH}px"><td class="n n1" style="font-size:${nameFs(m.name)}px">${esc(m.name)}</td>${a}${vals.map((x,i)=>`<td class="r ${i?'':'r0'} ${SUMCOLS[i].cls}">${x}</td>`).join('')}</tr>`;
@@ -1935,13 +1956,17 @@ function sheetHTML(o){
   }
   h+='</tbody></table>';
   const fxJ=(usedFx.has('振出')?'、振出＝振替出勤':'')+(usedFx.has('振休')?'、振休＝振替休日':''),fxE=(usedFx.has('振出')?', 振出 = substitute work day':'')+(usedFx.has('振休')?', 振休 = substitute holiday':'');
+  // ＣＮＣ1・2チーム：印と記号の意味を、表の上に日本語と英語で載せる（下の説明からは重なる分を外す）
+  const cn=isCNC(o),lg=(c,j,t,e)=>`<span><i class="${c}">${j}</i>${t}<b>= ${e}</b></span>`;
+  const legend=cn?`<div class="lg">${lg('y','年休','','Paid day off')}${lg('k','休出','休日出勤','Holiday work')}${lg('s','応援','CNC2への応援','Support for CNC2')}${lg('z','所休','','Day off')}${lg('z l','法休','','Legal holiday')}</div>`:'';
   return `<div class="sp"><div class="t1">MASUDA WORK SCHEDULE</div>
     <div class="t2"><span>Section：<b>${esc(title)}</b></span><span class="ym"><b>${y}</b>年 <b>${mo}</b>月</span><span class="mk">作成 Created：${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}</span></div>
+    ${legend}
     ${h}
     ${night}
     ${evHTML}
-    <div class="ft"><div>上の段：出勤／退勤の時刻。下の段の赤い数字：残業・休日出勤の予定時間。グレー＝休み（所休＝所定休日、法休＝法定休日）、年休＝年次有給休暇、休出＝休日出勤${fxJ}。左上の青い印：イベントのある日。</div>
-    <div>Upper row: start / end time. Red numbers: planned overtime / holiday work hours. Gray = day off (所休 = scheduled, 法休 = legal holiday), 年休 = paid day off, 休出 = holiday work${fxE}. Blue mark: event.</div></div></div>`;
+    <div class="ft"><div>上の段：出勤／退勤の時刻。下の段の赤い数字：残業・休日出勤の予定時間。グレー＝休み${cn?'':`（所休＝所定休日、法休＝法定休日）、年休＝年次有給休暇、休出＝休日出勤${fxJ}`}。左上の青い印：イベントのある日。</div>
+    <div>Upper row: start / end time. Red numbers: planned overtime / holiday work hours. Gray = day off${cn?'':` (所休 = scheduled, 法休 = legal holiday), 年休 = paid day off, 休出 = holiday work${fxE}`}. Blue mark: event.</div></div></div>`;
 }
 const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:#fff;color:#111;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
 .sp *{box-sizing:border-box}.t1{font-size:20px;font-weight:800;letter-spacing:.01em}
@@ -1958,6 +1983,9 @@ const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:
 .nt td.mk{vertical-align:top;padding-top:1.4px}.nt td.mk .t{font-size:8px;line-height:7.5px}
 .nt td .bd{position:absolute;left:0;right:0;bottom:0;height:8px;font-size:6.5px;font-weight:800;line-height:8px;color:#fff;background:#e8590c}.nt td .bd.leg{background:#c62828}.nt td .bd.fx{background:#7048e8}
 .nt td .hkf{position:absolute;top:0;left:0;right:0;bottom:0;border:2px solid #e8590c}.nt td .hkf.leg{border-color:#c62828}.nt td .hkf.fx{border-color:#7048e8}
+.nt td .hkf.sup{border-color:#0b7285;border-bottom:0}.nt td.o.sup{background:#0b7285}.nt td.o.sup i{font-style:normal;font-size:8.5px;color:#fff}.nt td.o.sup.wn{color:#fff;font-size:8.5px;letter-spacing:-.06em}.nt td.o.sup.wn i{font-size:7px;margin-right:1px}
+.lg{display:flex;gap:20px;align-items:center;height:18px;font-size:11.5px;line-height:18px;white-space:nowrap}.lg span{display:inline-flex;align-items:center;gap:5px}.lg b{font-weight:800}
+.lg i{font-style:normal;font-size:10px;font-weight:800;line-height:16px;height:16px;padding:0 6px;color:#fff}.lg i.y{background:#ffd6e0;color:#111}.lg i.k{background:#e8590c}.lg i.s{background:#0b7285}.lg i.z{background:#d6d5d1;color:#55534d}.lg i.l{color:#b52a2a}
 .nt td .evm{position:absolute;top:0;left:0;width:0;height:0;border-top:8px solid #1c7ed6;border-right:8px solid transparent}
 .nt td.off{font-size:8.5px;color:#55534d}.nt td.leg{font-size:8.5px;color:#b52a2a}.nt td.lv{font-size:9.5px;font-weight:800;background:#ffd6e0}.nt td.fk{font-size:9px;font-weight:800;color:#5f3dc4;background:#e5dbff}
 .nt td.o{font-size:9.5px;font-weight:800;line-height:1;padding-bottom:3px;color:#c92a2a}.nt tr.b td{border-bottom:1.5px solid #77756e}
