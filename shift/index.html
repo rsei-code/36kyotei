@@ -971,12 +971,13 @@ function render(){
   }
   h+='</tbody><tfoot>';
   if(isCNC(org)){
-    // ＣＮＣ1・2チーム：どちらのチームを表示中でも、7:00始まりと8:00始まりの外国人（5000番以降）の人数を2チーム合計で出す（年休の人は数えない）。
+    // ＣＮＣ1・2チーム：どちらのチームを表示中でも、7:00始まりと8:00始まりの外国人（5000番以降）を合わせた人数を、CNC1・CNC2のチームごとに1行ずつ出す（年休の人は数えない）。
     // 表との境目が分かるように、上に見出しの帯を入れる
     const cm=S.members.filter(m=>isCNC(m.org)&&natOf(m.no)==='fr'&&(!isFixed(m.no)||showFixed()));
-    h+=`<tr class="cnch"><th class="nm">外国人の人数</th><td colspan="${N}"><span>CNC1・2チームの合計（日本人・年休の人は入れていません）</span></td><td colspan="4" class="sumfill"></td></tr>`;
-    for(const t of [420,480]){h+=`<tr class="cnct" title="${ft(t)}に始まるシフトの外国人の人数（ＣＮＣ1・2チームの合計。年休の人は数えません）"><th class="nm">${ft(t)}～<small>スタート</small></th>`;
-      for(let d=1;d<=N;d++){const n=cm.filter(m=>{const v=cell(m.no,d),K=kindById(v[0]);return K&&!v[2]&&tm(K.s)===t}).length;h+=`<td><b>${n||''}</b></td>`}
+    h+=`<tr class="cnch"><th class="nm">外国人の人数</th><td colspan="${N}"><span>7:00～と8:00～スタートの合計（日本人・年休の人は入れていません）</span></td><td colspan="4" class="sumfill"></td></tr>`;
+    for(const t of ['1','2']){const tm1=cm.filter(m=>m.org.includes('ＣＮＣ'+t));
+      h+=`<tr class="cnct" title="CNC${t}チームの、7:00と8:00に始まるシフトの外国人の合計人数（年休の人は数えません）"><th class="nm">CNC${t}<small>7:00～＋8:00～</small></th>`;
+      for(let d=1;d<=N;d++){const n=tm1.filter(m=>{const v=cell(m.no,d),K=kindById(v[0]);return K&&!v[2]&&(tm(K.s)===420||tm(K.s)===480)}).length;h+=`<td><b>${n||''}</b></td>`}
       h+='<td colspan="4" class="sumfill"></td></tr>'}
   }else{
   for(const id of deptKinds()){const K=kindById(id);const row=[];let any=0;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return v[0]===id&&!v[2]}).length;any+=n;row.push(`<td>${n||''}</td>`)}
