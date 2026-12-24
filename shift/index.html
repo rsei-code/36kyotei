@@ -150,9 +150,10 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .g th,.g td{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);text-align:center;padding:0;height:32px;min-width:42px;max-width:42px;background:var(--surface);white-space:nowrap;overflow:hidden}
 .g thead th{position:sticky;top:0;z-index:3;font-size:11px;font-weight:600;color:var(--ink-2);height:42px;line-height:1.15;border-bottom:2px solid var(--border)}
 .g thead th b{display:block;font-size:14px;color:var(--ink)}
-.g .nm{position:sticky;left:0;z-index:2;text-align:left;padding:2px 6px;min-width:128px;max-width:128px;border-right:2px solid var(--border);white-space:normal}
+.g .nm{position:sticky;left:0;z-index:2;text-align:left;padding:2px 6px;min-width:140px;max-width:140px;border-right:2px solid var(--border);white-space:normal}
 .g thead .nm{z-index:4}
 .nm .l{display:block;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.nm .l.fn{font-size:var(--fs);line-height:1.18;letter-spacing:-.01em;text-overflow:clip}
 .nm .k{font-size:11px;color:var(--muted)}
 .nm .warn{color:var(--critical);font-weight:700;margin-left:4px;cursor:help}
 .g .sat,.g .sat b{color:var(--sat)}.g .sun,.g .sun b{color:var(--sun)}
@@ -192,6 +193,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px;user-select:non
 .g thead .sum{z-index:4}
 .g .sumfill{position:sticky;right:0;z-index:2;min-width:168px;max-width:168px;border-left:2px solid var(--border)}
 .g tr.grp th,.g tr.grp td{background:var(--surface-2);height:26px;font-size:12px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--border)}
+.g tr.grp th.nm{word-break:keep-all;overflow-wrap:anywhere}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface-2)}
 .seg button{border:none;border-radius:0;background:none;padding:6px 14px;color:var(--ink-2)}
 .seg button.on{background:var(--accent);color:#fff;font-weight:600}
@@ -204,7 +206,9 @@ body[data-mode=admin] #pal,body[data-mode=admin] .hist,body[data-mode=admin] #bt
 body[data-mode=admin] .ronote{display:block}
 body[data-mode=admin] .g td.c,body[data-mode=admin] .g.tg .ts{cursor:default}
 .g tfoot th,.g tfoot td{height:20px;font-size:11px;color:var(--ink-2)}
-.g tfoot tr.cnct th,.g tfoot tr.cnct td{height:26px;font-size:13px;color:var(--ink)}.g tfoot tr.cnct th{font-size:12px;white-space:nowrap}.cnct th small{font-size:9px;font-weight:400;color:var(--muted);margin-left:3px}
+.g tfoot tr.cnct th,.g tfoot tr.cnct td{height:26px;font-size:13px;color:var(--ink)}.g tfoot tr.cnct th{font-size:12px;white-space:nowrap}.g tfoot tr.cnch th,.g tfoot tr.cnch td{height:28px;background:#dbe7f7;color:#1b3f73;font-size:12px;font-weight:800;border-top:3px solid #2a5ea8;border-right-color:transparent;text-align:left;max-width:none;white-space:nowrap}.g tfoot tr.cnch td span{padding-left:8px;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){.g tfoot tr.cnch th,.g tfoot tr.cnch td{background:#1d2c42;color:#bcd4f5}}
+.cnct th small{font-size:9px;font-weight:400;color:var(--muted);margin-left:3px}
 .g tbody tr.mb th,.g tbody tr.mb td{border-bottom:1px solid var(--border)}
 /* とうふ工房：業務メモ */
 /* とうふ工房：紙の勤務表と同じ「日曜始まりの1週間」の画面 */
@@ -338,7 +342,7 @@ pre{background:var(--surface-2);border:1px solid var(--border);border-radius:6px
 .modal{background:var(--surface);border-radius:12px;max-width:560px;width:100%;padding:20px 22px;border:1px solid var(--border)}
 .modal h2{margin:0 0 8px;font-size:18px}
 details>summary{cursor:pointer}
-@media (max-width:700px){header,main{padding-left:12px;padding-right:12px}.g .nm{min-width:120px;max-width:120px}}
+@media (max-width:700px){header,main{padding-left:12px;padding-right:12px}.g .nm{min-width:120px;max-width:120px}.nm .l.fn{font-size:calc(var(--fs)*.84)}}
 @media print{
   header .hrow:last-child,.pal,.tip,.noprint,.card:not(.printme){display:none!important}
   header{position:static}#subInfo{display:block!important;font-size:12px}header .seg,header button,header .ctl,header .chkl{display:none!important}.gwrap{max-height:none;overflow:visible;border:0}
@@ -348,7 +352,7 @@ details>summary{cursor:pointer}
   .g th,.g td{min-width:0;max-width:none;height:22px;letter-spacing:-.06em}
   .g .sum,.g .sumfill{position:static}
   .g .nm{position:static;width:110px;min-width:0;max-width:none;padding:1px 4px}.g thead th{position:static;height:30px}
-  .g thead th b{font-size:11px}.nm .l{font-size:10px}.g td.c .off{font-size:8px}.g .sum{width:34px;min-width:0;padding:0 3px}
+  .g thead th b{font-size:11px}.nm .l{font-size:10px}.nm .l.fn{font-size:9px}.g td.c .off{font-size:8px}.g .sum{width:34px;min-width:0;padding:0 3px}
   .g td.c.sel{box-shadow:none}
   @page{size:A4 landscape;margin:8mm}
 }
@@ -695,11 +699,24 @@ let nat='all';
    シフトは日本人用・外国人用を分けず、すべて共通として扱う */
 const NATS=()=>tofuView()?[['all','全員',''],['女性','女性','配布用PDFの女性の表に入っている人'],['男性','男性','配布用PDFの男性の表に入っている人']]:[['all','全員',''],['jp','日本人','従業員番号5000番未満'],['fr','外国人','従業員番号5000番以降']];
 const natHit=(m,v)=>v==='女性'||v==='男性'?isTofu(m.org)&&tofuCfg(m.org).sheets.some(s=>s.name===v&&s.nos.includes(m.no)):natOf(m.no)===v;
+/* 半角カナの氏名（外国人の人）は、見やすいように全角カナにして2行で出す。
+   画面とPDFの見た目だけで、登録してある氏名・勤怠取り込みCSVは半角のまま変えない */
+const HANKANA=/[\uFF61-\uFF9F]/,isKana=n=>HANKANA.test(n||'');
+const dn=n=>isKana(n)?String(n).normalize('NFKC').replace(/\s+/g,' ').trim():String(n??'');
+// 2行の分け方：空白のところで、長い方の行がいちばん短くなるように分ける。w＝長い方の行の幅（文字数）
+function nameLines(n){
+  const W=dn(n).split(' '),em=t=>[...t].reduce((a,c)=>a+(c===' '?.3:c.charCodeAt(0)>255?1:.62),0);let best=null;
+  for(let i=1;i<=W.length;i++){const L=[W.slice(0,i).join(' '),W.slice(i).join(' ')].filter(Boolean),w=Math.max(...L.map(em));if(!best||w<best.w)best={L,w}}
+  return best;
+}
+// 画面の氏名の欄（幅126pxに入るいちばん大きい文字。14pxまで）
+const nameHTML=(m)=>{if(!isKana(m.name))return `<span class="l">${esc(m.label)}</span>`;const x=nameLines(m.name);
+  return `<span class="l fn" style="--fs:${Math.min(14,Math.floor(126/x.w*2)/2)}px">${x.L.map(esc).join('<br>')}</span>`};
 const natName=v=>({jp:'日本人',fr:'外国人'})[v]||v;
 const tofuNo=no=>no!=null&&isTofu(memOrg(no));
 function members(all,anyNat){
   const oi={};orgs().forEach((o,i)=>oi[o]=i);
-  return S.members.filter(m=>inOrg(org,m.org)&&(anyNat||nat==='all'||natHit(m,nat))).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||m.name,order:+d[1]||0,hidden:!!d[2]})})
+  return S.members.filter(m=>inOrg(org,m.org)&&(anyNat||nat==='all'||natHit(m,nat))).map(m=>{const d=['',0,isFixed(m.no)&&!showFixed()];return Object.assign({},m,{label:d[0]||dn(m.name),order:+d[1]||0,hidden:!!d[2]})})
     .filter(m=>all||!m.hidden).sort((a,b)=>(oi[a.org]-oi[b.org])||(a.order||9999)-(b.order||9999)||(+a.no)-(+b.no));
 }
 const month=k=>S.months[k]||(S.months[k]={});
@@ -930,7 +947,7 @@ function render(){
     if(multi()&&m.org!==lastOrg){lastOrg=m.org;h+=`<tr class="grp"><th class="nm">${esc(m.org.replace(/[\s\u3000]+/g,' '))}</th><td colspan="${N}"></td><td colspan="4" class="sumfill"></td></tr>`}
     const s=stats(m.no),iss=issues[m.no],b0=baseOf(m.no,mk),devCls=(wDev(m.no,s,b0)||s.h!==b0.h)?'dev':'';
     const tf=isTofu(m.org);
-    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" title="${esc(m.name)}（${esc(m.no)}）"><span class="l">${esc(m.label)}</span><span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
+    h+=`<tr data-r="${esc(m.no)}" class="${showOt?'':'mb'} ${tf?'tf1':''} ${devCls}" ${devCls?`title="労働日 ${s.w}日（基準 ${b0.w}日）／法定休日 ${s.h}日（基準 ${b0.h}日）"`:''}><th class="nm" title="${esc(m.name)}（${esc(m.no)}）">${nameHTML(m)}<span class="k">${esc(m.no)}${errTags(m.no)}${isFixed(m.no)?'<b class="w6tag" style="background:#868e96" title="時間が決まっている人（現場の画面には出ません）">固定</b>':''}${isHaken(m.no)?'<b class="w6tag" style="background:#7048e8" title="派遣社員（8000番以降）。勤怠取り込みCSVには入りません">派遣</b>':''}${patOf(m.no)==='we'?'<b class="w6tag" style="background:#1c7ed6" title="土日出勤・月曜が法定休日">土日</b>':patOf(m.no)==='m4'?'<b class="w6tag" style="background:#1c7ed6" title="火〜金出勤・月曜休み">週4</b>':''}</span></th>`;
     for(let d=1;d<=N;d++)h+=cellHTML(m,d,H);
     const b=baseOf(m.no,mk),dw=wDev(m.no,s,b),dh=s.h!==b.h;
     h+=`<td class="sum s0" title="予定の所定労働時間">${schedH(m.no,mk)||''}</td><td class="sum s1 ${dw?'diff':''}" title="初回登録時 ${b.w}日">${s.w}${dw?`<small>(${b.w})</small>`:''}</td><td class="sum s2 ${dh?'diff':''}" title="初回登録時 ${b.h}日">${s.h}${dh?`<small>(${b.h})</small>`:''}</td><td class="sum s3" data-s="ot" title="残業 ${s.ot}時間 ＋ 休出 ${s.hw}時間">${(Math.round((s.ot+s.hw)*100)/100)||''}</td></tr>`;
@@ -954,9 +971,11 @@ function render(){
   }
   h+='</tbody><tfoot>';
   if(isCNC(org)){
-    // ＣＮＣ1・2チーム：どちらのチームを表示中でも、7:00始まりと8:00始まりの人数を2チーム合計で出す（年休の人は数えない）
-    const cm=S.members.filter(m=>isCNC(m.org)&&(!isFixed(m.no)||showFixed()));
-    for(const t of [420,480]){h+=`<tr class="cnct" title="${ft(t)}に始まるシフトの人数（ＣＮＣ1・2チームの合計。年休の人は数えません）"><th class="nm">${ft(t)}～<small>CNC1・2合計</small></th>`;
+    // ＣＮＣ1・2チーム：どちらのチームを表示中でも、7:00始まりと8:00始まりの外国人（5000番以降）の人数を2チーム合計で出す（年休の人は数えない）。
+    // 表との境目が分かるように、上に見出しの帯を入れる
+    const cm=S.members.filter(m=>isCNC(m.org)&&natOf(m.no)==='fr'&&(!isFixed(m.no)||showFixed()));
+    h+=`<tr class="cnch"><th class="nm">外国人の人数</th><td colspan="${N}"><span>CNC1・2チームの合計（日本人・年休の人は入れていません）</span></td><td colspan="4" class="sumfill"></td></tr>`;
+    for(const t of [420,480]){h+=`<tr class="cnct" title="${ft(t)}に始まるシフトの外国人の人数（ＣＮＣ1・2チームの合計。年休の人は数えません）"><th class="nm">${ft(t)}～<small>スタート</small></th>`;
       for(let d=1;d<=N;d++){const n=cm.filter(m=>{const v=cell(m.no,d),K=kindById(v[0]);return K&&!v[2]&&tm(K.s)===t}).length;h+=`<td><b>${n||''}</b></td>`}
       h+='<td colspan="4" class="sumfill"></td></tr>'}
   }else{
@@ -1674,7 +1693,7 @@ function csvBlocked(sel,from,to){
     <p class="small">${mlabel(mk)}${part?`（${from}日〜${to}日）`:''}・${esc(orgLabel())}${sel?'（選んだ人）':''}に、直していないエラーが <b>${by.size}名・${list.length}件</b> あります。シフトを直してから、もう一度「勤怠取り込みデータ」を押してください。</p>
     <div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:8px;margin:8px 0">
     <table class="f"><thead><tr><th style="width:150px">氏名</th><th>エラーの内容</th></tr></thead><tbody>${[...by].map(([no,L])=>{const m=mOf(no);
-      return `<tr><td style="vertical-align:top"><b>${esc(m.name||no)}</b><div class="small">${esc(no)}${multi()?'・'+esc(shortOrg(m.org||'')):''}${isFixed(no)?'・固定の人':''}</div></td><td>${L.map(x=>`<div style="padding:2px 0">${shown.has(no)&&x.d?`<button type="button" class="lnkbtn csvJump" data-no="${esc(no)}" data-d="${x.d}">${x.d}日</button> `:''}${esc(x.t)}</div>`).join('')}</td></tr>`}).join('')}</tbody></table></div>
+      return `<tr><td style="vertical-align:top"><b>${esc(dn(m.name||no))}</b><div class="small">${esc(no)}${multi()?'・'+esc(shortOrg(m.org||'')):''}${isFixed(no)?'・固定の人':''}</div></td><td>${L.map(x=>`<div style="padding:2px 0">${shown.has(no)&&x.d?`<button type="button" class="lnkbtn csvJump" data-no="${esc(no)}" data-d="${x.d}">${x.d}日</button> `:''}${esc(x.t)}</div>`).join('')}</td></tr>`}).join('')}</tbody></table></div>
     <div style="display:flex;gap:8px"><button class="primary" id="csvClose">閉じる</button></div>`);
   $('#csvClose').onclick=closeModal;
   document.querySelectorAll('.csvJump').forEach(b=>b.onclick=()=>{closeModal();const no=b.dataset.no,d=+b.dataset.d;select(no,d);cellEl(no,d)?.scrollIntoView({block:'center',inline:'center'})});
@@ -1686,7 +1705,7 @@ const csvOff=o=>new Set((S.pdfOff||{})['csv:'+o]||[]);
 $('#btnCsv').onclick=()=>{
   if(mode==='admin')return;
   const all=csvMembers(),byOrg=new Map();all.forEach(m=>{if(!byOrg.has(m.org))byOrg.set(m.org,[]);byOrg.get(m.org).push(m)});
-  const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}"> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" ${csvOff(m.org).has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
+  const grp=([o,L])=>`${byOrg.size>1?`<div class="small" style="font-weight:700;margin-top:8px"><label><input type="checkbox" class="csvO" data-o="${esc(o)}"> ${esc(shortOrg(o))}（${L.length}名）</label></div>`:''}${L.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="csvM" data-o="${esc(m.org)}" value="${esc(m.no)}" ${csvOff(m.org).has(m.no)?'':'checked'}> ${esc(dn(m.name))}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`;
   showModal(`<h2>勤怠取り込みデータ</h2>${csvSteps(1)}<p class="small">${mlabel(mk)}・${esc(orgLabel())}。チェックを入れた人だけをデータに入れます（派遣社員は入りません）。この選択は部署ごとに覚えて、次の月にも使います。</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="cq" data-q="all">全員</button><button type="button" class="cq" data-q="none">全員はずす</button>${([...byOrg.keys()].length&&[...byOrg.keys()].every(isTofu)?['女性','男性']:['jp','fr']).map(q=>`<button type="button" class="cq" data-q="${q}">${natName(q)}だけ</button>`).join('')}<span class="small" id="csvCnt" style="align-self:center;margin-left:auto"></span></div>
     <div style="max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${[...byOrg].map(grp).join('')||'<div class="empty">CSVに入る人がいません</div>'}</div>
@@ -1748,7 +1767,7 @@ function exportCsv(sel,part,from,to){
 function renderSide(){
   renderEvents();
   $('#memOrg').textContent=orgLabel();
-  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(m.name)}${multi()?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">${weekPat(m.no)?esc('とうふ工房の決まり（'+weekPatLabel(m.no)+'）'):'平日（月〜金）'}</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
+  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(dn(m.name))}${multi()?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">${weekPat(m.no)?esc('とうふ工房の決まり（'+weekPatLabel(m.no)+'）'):'平日（月〜金）'}</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
   const use=new Set(deptKinds());
   $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${multi()?'disabled title="部署を1つ選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><input type="checkbox" class="nb" ${k.nobtn?'checked':''} title="入力ボタンに出さない（初期シフトとしてだけ使う。その人はシフト表に出る）" aria-label="${esc(k.code)}を入力ボタンに出さない"></td><td><span class="chip ${kindNat(k)}" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td><td><button type="button" class="kdel" style="padding:2px 8px;font-size:12px" title="このシフトを削除（入力済みの日はそのまま残ります）">削除</button></td></tr>`).join('');
   $('#holTxt').value=S.hol.map(h=>h[0]+(h[1]?' '+h[1]:'')).join('\n');
@@ -1866,7 +1885,7 @@ function buildEvMap(){evMap={};for(const e of S.events){for(const d of evDays(e,
 function renderEvents(){
   const ms=members(true,true).filter(m=>natOf(m.no)==='fr');
   $('#evOrg').textContent=orgLabel();$('#evMon').textContent=mlabel(mk);
-  $('#evWho').innerHTML=(ms.length?'':'<option value="">（この部署に外国人はいません）</option>')+ms.map(m=>`<option value="${esc(m.no)}">${esc(m.name)}（${esc(m.no)}）</option>`).join('');
+  $('#evWho').innerHTML=(ms.length?'':'<option value="">（この部署に外国人はいません）</option>')+ms.map(m=>`<option value="${esc(m.no)}">${esc(dn(m.name))}（${esc(m.no)}）</option>`).join('');
   $('#evList').innerHTML=EV_PRESET.map(x=>`<option value="${esc(x)}">`).join('');
   const first=mk+'-01',last=mk+'-'+String(nd()).padStart(2,'0');
   // 日付は月をまたいでも入れられる（表示中の月に限らない）。月を切り替えたときだけ、日付をその月の1日にそろえる
@@ -1875,7 +1894,7 @@ function renderEvents(){
   $('#evTo').min=$('#evFrom').value||first;
   const nm=no=>(S.members.find(m=>m.no===no)||{}).name||no;
   const L=eventsFor(org,mk).filter(e=>natOf(e.no)==='fr');
-  $('#evBody').innerHTML=L.map(e=>`<tr><td>${esc(nm(e.no))}</td><td>${esc(e.ev)}</td><td>${esc(evDateLabel(e))}</td><td>${esc(e.time||'')}</td><td><button type="button" class="evDel" data-id="${esc(e.id)}" style="padding:2px 8px;font-size:12px">削除</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">この月のイベントはありません</td></tr>';
+  $('#evBody').innerHTML=L.map(e=>`<tr><td>${esc(dn(nm(e.no)))}</td><td>${esc(e.ev)}</td><td>${esc(evDateLabel(e))}</td><td>${esc(e.time||'')}</td><td><button type="button" class="evDel" data-id="${esc(e.id)}" style="padding:2px 8px;font-size:12px">削除</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">この月のイベントはありません</td></tr>';
 }
 $('#evFrom').addEventListener('change',()=>{const f=$('#evFrom').value;$('#evTo').min=f;if($('#evTo').value&&$('#evTo').value<f)$('#evTo').value=''});
 $('#evAdd').onclick=()=>{
@@ -1907,7 +1926,7 @@ function nightRowHTML(ms,N){
     for(const m of jp)for(let d=a;d<=b;d++){const v=cell(m.no,d);if(!v[2]&&isNight(kindById(v[0])))cnt.set(m.no,(cnt.get(m.no)||0)+1)}
     const names=[...cnt.entries()].sort((x,y)=>y[1]-x[1]).map(([no])=>esc((S.members.find(x=>x.no===no)||{}).name||no));
     return `<td class="ngc ${b-a+1<=2?'nar':''}" colspan="${b-a+1}" title="${names.join('・')}">${names.join('・')}</td>`}).join('');
-  return `<table class="st ngt"><colgroup><col style="width:112px">${'<col>'.repeat(N)}${SUMCOLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><tbody><tr><td class="ngl">夜勤<small>Night Shift</small></td>${cells}<td class="ngf" colspan="${SUMCOLS.length}"></td></tr></tbody></table>`;
+  return `<table class="st ngt"><colgroup><col style="width:120px">${'<col>'.repeat(N)}${SUMCOLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><tbody><tr><td class="ngl">夜勤<small>Night Shift</small></td>${cells}<td class="ngf" colspan="${SUMCOLS.length}"></td></tr></tbody></table>`;
 }
 /* 画面の表と同じ見た目（8:00／17:00 の2段・所休／法休の文字）。休みの日はグレー。
    o に '@CNC' のようなまとめた部署が来たときは、1枚の表にまとめて、部署ごとに見出しの行を入れる */
@@ -1919,7 +1938,7 @@ function sheetHTML(o){
   const title=isGrp(o)?(grpDef(o)||{}).label||o:shortOrg(o);
   const evs=eventsFor(o,mk).filter(e=>natOf(e.no)==='fr'&&ms.some(m=>m.no===e.no)),half=Math.ceil(evs.length/2);
   const nm=no=>(S.members.find(m=>m.no===no)||{}).name||no;
-  const evTable=L=>`<table class="evt"><colgroup><col style="width:28%"><col><col style="width:16%"><col style="width:18%"></colgroup><thead><tr><th>NAME</th><th>EVENT</th><th>DATE</th><th>TIME</th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(nm(e.no))}</td><td>${esc(e.ev)}</td><td>${esc(evDateLabel(e))}</td><td>${esc(e.time||'')}</td></tr>`).join('')}</tbody></table>`;
+  const evTable=L=>`<table class="evt"><colgroup><col style="width:34%"><col><col style="width:14%"><col style="width:15%"></colgroup><thead><tr><th>NAME</th><th>EVENT</th><th>DATE</th><th>TIME</th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(dn(nm(e.no)))}</td><td>${esc(e.ev)}</td><td>${esc(evDateLabel(e))}</td><td>${esc(e.time||'')}</td></tr>`).join('')}</tbody></table>`;
   const evHTML=evs.length?`<div class="evh">【EVENT】</div><div class="evw">${evTable(evs.slice(0,half))}${evs.length>1?evTable(evs.slice(half)):'<div></div>'}</div>`:'';
   // MCチームだけ：夜勤（20:00〜・22:00〜に始まるシフト）を担当する日本人の名前を、週（土〜金）ごとに1つの箱で出す
   // 夜勤の行で問題が起きても、PDFそのものは作る（原因は画面の下に出す）
@@ -1930,9 +1949,12 @@ function sheetHTML(o){
   const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0)-(isCNC(o)?24:0))/Math.max(ms.length,1)));
   const otH=Math.max(12,Math.min(15,Math.round(per*.32))),rowH=Math.max(25,per-otH);
   // 氏名が長いときは、欄に入るように文字を小さくする
-  const nameFs=s=>{const w=[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:c===' '?.3:.7),0);return Math.max(6.5,Math.min(11.5,Math.floor(101/w*2)/2))};
+  const nameFs=s=>{const w=[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:c===' '?.3:.7),0);return Math.max(6.5,Math.min(11.5,Math.floor(109/w*2)/2))};
+  // 半角カナの氏名は全角カナの2行で、欄の幅と高さに入るいちばん大きい文字にする
+  const nameCell=n=>{if(!isKana(n))return `<td class="n n1" style="font-size:${nameFs(n)}px">${esc(n)}</td>`;const x=nameLines(n);
+    const f=Math.min(13,Math.floor(Math.min(108/x.w,(rowH-1)/x.L.length/1.08)*4)/4);return `<td class="n n1 fn" style="font-size:${f}px">${x.L.map(esc).join('<br>')}</td>`};
   // ※ html2canvas は2行にまたがるセル（rowspan）の中身の位置がずれることがあるため、上下2つのセルに分けて線を消している
-  let h=`<table class="nt"><colgroup><col style="width:112px">${'<col>'.repeat(N)}${SUMCOLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><thead><tr><th class="n">氏名<small>NAME</small></th>`;
+  let h=`<table class="nt"><colgroup><col style="width:120px">${'<col>'.repeat(N)}${SUMCOLS.map(c=>`<col style="width:${c.w}px">`).join('')}</colgroup><thead><tr><th class="n">氏名<small>NAME</small></th>`;
   for(let d=1;d<=N;d++){const w=dow(d);h+=`<th class="${w===6?'sat':w===0?'sun':''} ${w===0||w===6||H.has(d)?'z':''}"><b>${d}</b>${WD[w]}<small>${WDE[w]}</small></th>`}
   h+=SUMCOLS.map((c,i)=>`<th class="r ${i?'':'r0'}">${c.j}<small>${c.e}</small></th>`).join('')+'</tr></thead><tbody>';
   const usedFx=new Set();let last=null;
@@ -1951,7 +1973,7 @@ function sheetHTML(o){
       const on=Math.round(ot*10)/10||'';b+=sp?`<td class="o sup ${on?'wn':''}"><i>応援</i>${on}</td>`:`<td class="o ${z}">${on}</td>`;
     }
     const vals=[schedH(m.no,mk)||'',s.w,s.h,Math.round((s.ot+s.hw)*10)/10||''];
-    h+=`<tr style="height:${rowH}px"><td class="n n1" style="font-size:${nameFs(m.name)}px">${esc(m.name)}</td>${a}${vals.map((x,i)=>`<td class="r ${i?'':'r0'} ${SUMCOLS[i].cls}">${x}</td>`).join('')}</tr>`;
+    h+=`<tr style="height:${rowH}px">${nameCell(m.name)}${a}${vals.map((x,i)=>`<td class="r ${i?'':'r0'} ${SUMCOLS[i].cls}">${x}</td>`).join('')}</tr>`;
     h+=`<tr class="b" style="height:${otH}px"><td class="n n2"><span>残業・休出</span>${esc(m.no)}</td>${b}${SUMCOLS.map((c,i)=>`<td class="r ${i?'':'r0'}"></td>`).join('')}</tr>`;
   }
   h+='</tbody></table>';
@@ -1989,7 +2011,7 @@ const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:
 .nt td .evm{position:absolute;top:0;left:0;width:0;height:0;border-top:8px solid #1c7ed6;border-right:8px solid transparent}
 .nt td.off{font-size:8.5px;color:#55534d}.nt td.leg{font-size:8.5px;color:#b52a2a}.nt td.lv{font-size:9.5px;font-weight:800;background:#ffd6e0}.nt td.fk{font-size:9px;font-weight:800;color:#5f3dc4;background:#e5dbff}
 .nt td.o{font-size:9.5px;font-weight:800;line-height:1;padding-bottom:3px;color:#c92a2a}.nt tr.b td{border-bottom:1.5px solid #77756e}
-.nt .n{text-align:left;padding:0 5px;border-right:2px solid #77756e}.nt td.n1{font-weight:800;line-height:1.1;border-bottom:0;vertical-align:bottom}
+.nt .n{text-align:left;padding:0 5px;border-right:2px solid #77756e}.nt td.n1{font-weight:800;line-height:1.1;border-bottom:0;vertical-align:bottom}.nt td.n1.fn{line-height:1.08;letter-spacing:-.01em}
 .nt td.n2{font-size:8px;line-height:1;padding-bottom:3px;color:#66645d}.nt td.n2 span{float:right}
 .nt .r{font-size:10.5px;font-weight:700;letter-spacing:-.03em}.nt thead th.r{font-size:8px;letter-spacing:-.05em}.nt .r0{border-left:1px solid #77756e}.nt td.r.ot{color:#c92a2a}
 .nt tbody tr:not(.b) td.r{border-bottom:0;vertical-align:bottom}
@@ -2138,7 +2160,7 @@ $('#btnPdf').onclick=()=>{
   const list=orgList(org),tofus=list.filter(isTofu),others=list.filter(o=>!isTofu(o));
   const cfgs={};tofus.forEach(o=>cfgs[o]=tofuCfg(o));
   const grp=o=>{const keep=org;org=o;const ms=members(true,true).filter(m=>!isFixed(m.no));org=keep;const off=pdfOff(o);
-    return `${list.length>1?`<div class="small" style="font-weight:700;margin-top:8px">${esc(shortOrg(o))}</div>`:''}${ms.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="pdfM" data-o="${esc(o)}" value="${esc(m.no)}" ${off.has(m.no)?'':'checked'}> ${esc(m.name)}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`};
+    return `${list.length>1?`<div class="small" style="font-weight:700;margin-top:8px">${esc(shortOrg(o))}</div>`:''}${ms.map(m=>`<label class="small" style="display:inline-flex;align-items:center;gap:4px;width:48%;padding:2px 0"><input type="checkbox" class="pdfM" data-o="${esc(o)}" value="${esc(m.no)}" ${off.has(m.no)?'':'checked'}> ${esc(dn(m.name))}<span style="color:var(--muted)">${esc(m.no)}</span></label>`).join('')}`};
   showModal(`<h2>配布用PDF</h2><p class="small">${mlabel(mk)}・${esc(orgLabel())}。${others.length?'チェックを入れた人だけを載せます。この選択は部署ごとに覚えて、次の月にも使います。':''}${isGrp(org)?`<br><b>${list.map(o=>esc(shortOrg(o))).join('と')}を、1枚の表にまとめて出力します。</b>`:''}</p>
     ${others.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="pq" data-q="all">全員</button><button type="button" class="pq" data-q="none">全員はずす</button><button type="button" class="pq" data-q="jp">日本人だけ</button><button type="button" class="pq" data-q="fr">外国人だけ</button></div>
     <div style="max-height:${tofus.length?220:380}px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px">${others.map(grp).join('')}</div>`:''}
