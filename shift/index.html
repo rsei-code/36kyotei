@@ -565,9 +565,10 @@ Net.merge=function(d){
 /* ===== シフトを日本人・外国人で共通にする（2026年12月） =====
    外国人用だったシフトは、終業時刻のあとに10分の休憩（例：17:00-17:10）が付いていた。これを外し、
    外すと日本人用と同じになるものは日本人用にまとめ、同じものがないものは10分を外した共通のシフトに作り直す。
+   9:00-15:00 も、終業時刻からの休憩（15:00-15:10）を同じように外す（こちらは所定時間が1日5時間10分になる）。
    もとのシフトは legacy の印を付けて隠す（ボタン・選択肢には出ない）。UNIFY_FROM より前の月は、登録したときのまま残す。
    UNIFY_FROM 以降の月は、読み込んだときに入っているシフトを置き換えて保存する（前の画面を開いたままの人が保存しても、次に開いたとき直る） */
-const UNIFY_FROM='2027-01',UNIFY_IDS=['【実習生1】08:00－17:00','【実習生2】06:00－15:00','【実習生3】07:00－16:00','【実習生4】10:00－19:00','【実習生6】19:00－28:00','【実習生7】21:00－30:00','作成 18:00-27:00'];
+const UNIFY_FROM='2027-01',UNIFY_IDS=['【実習生1】08:00－17:00','【実習生2】06:00－15:00','【実習生3】07:00－16:00','【実習生4】10:00－19:00','【実習生6】19:00－28:00','【実習生7】21:00－30:00','作成 18:00-27:00','時刻 9:00-15:00'];
 Net.kmap=null;
 Net.unify=function(){
   const t=x=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(x||'').trim());return m?+m[1]*60+ +m[2]:null};
@@ -581,6 +582,7 @@ Net.unify=function(){
       T=Object.assign({},K,{id:'共通 '+p(K.s)+'-'+p(K.e),b:String(K.b).split('/').filter(x=>t(x.split('-')[0])<e).join('/')});delete T.hidden;S.kinds.splice(S.kinds.indexOf(K),0,T)}
     K.legacy=true;K.hidden=true;S.alias[id]=T.id}
   const map={};S.kinds.forEach(k=>{if(k.legacy&&S.alias[k.id])map[k.id]=S.alias[k.id]});Net.kmap=map;
+  for(const a in S.alias)if(!map[a]&&map[S.alias[a]])S.alias[a]=map[S.alias[a]];
   for(const o in S.deptKinds){const L=[...new Set(S.deptKinds[o].map(id=>map[id]||id))];if(JSON.stringify(L)!==JSON.stringify(S.deptKinds[o]))S.deptKinds[o]=L}
   for(const no in (S.defk||{})){const [id,pat]=String(S.defk[no]).split('@');if(map[id])S.defk[no]=map[id]+(pat?'@'+pat:'')}
   for(const k in S.months)Net.unifyRows(k);
