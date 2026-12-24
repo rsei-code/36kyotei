@@ -796,6 +796,8 @@ const HUE={'通常':140,'一般':160,'実習生':205,'昼勤':45,'夜勤':270,'�
 // 色は開始時刻の時間帯でそろえる（早朝＝橙、日勤＝緑、昼から＝青、夕方＝黄、夜勤＝紫）。休憩違い（②③）は少しずらす
 // ＣＮＣ1・2チームは、7時台に始まるシフトを黄色にして、8:00始まり（緑）と見分けやすくする
 const isCNC=o=>o==='@CNC'||/ＣＮＣ[12]チーム/.test(o||'');
+// 配布用PDFの表の上に、年休・休出などの解説（日本語と英語）を載せるチーム
+const hasLegend=o=>isCNC(o)||/(MC|LNC|Ｆ)チーム$/.test(o||'');
 const cnc7=(s,o)=>isCNC(o)&&s>=420&&s<480;
 function hueOf(k,o){const s=tm(k.s)??480,v=(String(k.code||'').match(/[②-⑨]/)||[''])[0];const off=v?(CIRC.indexOf(v)+1)*14:0;
   return (cnc7(s,o)?48:bandHue(s))+off}
@@ -1959,7 +1961,7 @@ function sheetHTML(o){
   let night='';if(isMC(o)){try{night=nightRowHTML(all,N)}catch(e){console.error(e);setTimeout(()=>toast('夜勤の行を作れませんでした（PDFは夜勤の行なしで作ります）：'+e.message),3000)}}
   // 1人2段（上：シフト、下：残業・休出の時間）。1人分の高さをページに収まるように決める
   // 人数が多くて入りきらないときは、PDFにするときにページ全体を縮小して1枚に収める
-  const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0)-(isCNC(o)?24+54:0))/Math.max(ms.length,1)));
+  const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0)-(hasLegend(o)?24:0)-(isCNC(o)?54:0))/Math.max(ms.length,1)));
   const otH=Math.max(12,Math.min(15,Math.round(per*.32))),rowH=Math.max(25,per-otH);
   // 氏名が長いときは、欄に入るように文字を小さくする
   const nameFs=s=>{const w=[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:c===' '?.3:.7),0);return Math.max(6.5,Math.min(11.5,Math.floor(109/w*2)/2))};
@@ -1994,9 +1996,9 @@ function sheetHTML(o){
     for(const t of ['1','2'])h+=`<tr class="ct"><td class="n">CNC${t}<small>7:00～＋8:00～</small></td>${cncCounts(t).map((n,i)=>`<td class="${dow(i+1)===0||dow(i+1)===6||H.has(i+1)?'z':''}">${n||''}</td>`).join('')}<td class="r r0" colspan="${SUMCOLS.length}"></td></tr>`}
   h+='</tbody></table>';
   const fxJ=(usedFx.has('振出')?'、振出＝振替出勤':'')+(usedFx.has('振休')?'、振休＝振替休日':''),fxE=(usedFx.has('振出')?', 振出 = substitute work day':'')+(usedFx.has('振休')?', 振休 = substitute holiday':'');
-  // ＣＮＣ1・2チーム：印と記号の意味を、表の上に日本語と英語で載せる（下の説明からは重なる分を外す）
-  const cn=isCNC(o),lg=(c,j,t,e)=>`<span><i class="${c}">${j}</i>${t}<b>= ${e}</b></span>`;
-  const legend=cn?`<div class="lg">${lg('y','年休','','Paid day off')}${lg('k','休出','休日出勤','Holiday work')}${lg('s','応援','CNC2への応援','Support for CNC2')}${lg('z','所休','','Day off')}${lg('z l','法休','','Legal holiday')}</div>`:'';
+  // CNC・MC・LNC・Ｆチーム：印と記号の意味を、表の上に日本語と英語で載せる（下の説明からは重なる分を外す）
+  const cn=hasLegend(o),lg=(c,j,t,e)=>`<span><i class="${c}">${j}</i>${t}<b>= ${e}</b></span>`;
+  const legend=cn?`<div class="lg">${lg('y','年休','','Paid day off')}${lg('k','休出','休日出勤','Holiday work')}${isCNC(o)?lg('s','応援','CNC2への応援','Support for CNC2'):''}${usedFx.has('振出')?lg('f','振出','振替出勤','Substitute work day'):''}${usedFx.has('振休')?lg('f2','振休','振替休日','Substitute holiday'):''}${lg('z','所休','','Day off')}${lg('z l','法休','','Legal holiday')}</div>`:'';
   return `<div class="sp"><div class="t1">MASUDA WORK SCHEDULE</div>
     <div class="t2"><span>Section：<b>${esc(title)}</b></span><span class="ym"><b>${y}</b>年 <b>${mo}</b>月</span><span class="mk">作成 Created：${new Date().getFullYear()}/${new Date().getMonth()+1}/${new Date().getDate()}</span></div>
     ${legend}
@@ -2023,7 +2025,7 @@ const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:
 .nt td .hkf{position:absolute;top:0;left:0;right:0;bottom:0;border:2px solid #e8590c}.nt td .hkf.leg{border-color:#c62828}.nt td .hkf.fx{border-color:#7048e8}
 .nt td .hkf.sup{border-color:#0b7285;border-bottom:0}.nt td.o.sup{background:#0b7285}.nt td.o.sup i{font-style:normal;font-size:8.5px;color:#fff}.nt td.o.sup.wn{color:#fff;font-size:8.5px;letter-spacing:-.06em}.nt td.o.sup.wn i{font-size:7px;margin-right:1px}
 .lg{display:flex;gap:20px;align-items:center;height:18px;font-size:11.5px;line-height:18px;white-space:nowrap}.lg span{display:inline-flex;align-items:center;gap:5px}.lg b{font-weight:800}
-.lg i{font-style:normal;font-size:10px;font-weight:800;line-height:16px;height:16px;padding:0 6px;color:#fff}.lg i.y{background:#ffd6e0;color:#111}.lg i.k{background:#e8590c}.lg i.s{background:#0b7285}.lg i.z{background:#d6d5d1;color:#55534d}.lg i.l{color:#b52a2a}
+.lg i{font-style:normal;font-size:10px;font-weight:800;line-height:16px;height:16px;padding:0 6px;color:#fff}.lg i.y{background:#ffd6e0;color:#111}.lg i.k{background:#e8590c}.lg i.s{background:#0b7285}.lg i.f{background:#7048e8}.lg i.f2{background:#e5dbff;color:#5f3dc4}.lg i.z{background:#d6d5d1;color:#55534d}.lg i.l{color:#b52a2a}
 .nt td .evm{position:absolute;top:0;left:0;width:0;height:0;border-top:8px solid #1c7ed6;border-right:8px solid transparent}
 .nt td.off{font-size:8.5px;color:#55534d}.nt td.leg{font-size:8.5px;color:#b52a2a}.nt td.lv{font-size:9.5px;font-weight:800;background:#ffd6e0}.nt td.fk{font-size:9px;font-weight:800;color:#5f3dc4;background:#e5dbff}
 .nt td.o{font-size:9.5px;font-weight:800;line-height:1;padding-bottom:3px;color:#c92a2a}.nt tr.b td{border-bottom:1.5px solid #77756e}
