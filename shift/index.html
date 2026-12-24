@@ -114,20 +114,11 @@ main{max-width:none;margin:0 auto;padding:8px 12px 40px}
 .pal{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pal .lb{font-size:12px;color:var(--ink-2);margin-right:2px}
 .pgp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 6px 4px 4px;border:2px solid var(--border);border-radius:10px}
-.pgp.jp{border-color:#2a78d6;background:rgba(42,120,214,.07)}
-.pgp.fr{border-color:#d9480f;background:rgba(217,72,15,.07)}
 .pgp.etc{border-color:transparent;padding:0}
 .pgl{writing-mode:vertical-rl;font-size:11px;font-weight:800;letter-spacing:.1em;padding:2px 1px;border-radius:4px;color:#fff;align-self:stretch;text-align:center}
-.pgp.jp .pgl{background:#2a78d6}.pgp.fr .pgl{background:#d9480f}
 .pgp.both{border-color:#6b7280;background:rgba(107,114,128,.07)}.pgp.both .pgl{background:#6b7280}.pal .cur.both{background:#6b7280}
-.pal button.fr{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.55) 6px 9px);border-color:#d9480f}
-.frb{position:absolute;top:-1px;left:-1px;font:800 10px/1 system-ui;font-style:normal;background:#d9480f;color:#fff;padding:2px 3px;border-radius:6px 0 6px 0}
 .pal .cur{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
 .pal .cur.jp{background:#2a78d6}.pal .cur.fr{background:#d9480f}
-.g td.c.k.fr{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.5) 5px 7px)}
-.chip.fr{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.55) 6px 9px);outline:2px solid #d9480f}
-.frt{margin-left:6px;font-size:10px;font-weight:700;color:#fff;background:#d9480f;border-radius:3px;padding:1px 4px;white-space:nowrap}
-.g td.c.mis{outline:3px dashed #9c36b5;outline-offset:-3px}
 .editbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .ebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .outbtn{display:flex;gap:8px}.outbtn button{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;font-size:14px;font-weight:700;white-space:nowrap}
@@ -544,6 +535,7 @@ async function boot(){
     months:{},filled:{},base:{},dayMemo:{},disp:{},opt:{sun:true,pat:false,ot:false,showOt:false},ui:Object.assign(ui,{mk}),kv:9,stableCodes:true,fix70:1,codeNat:1,fix523:1};
   Net.readOnly=GENBA_LOCK&&!b.admin;
   Net.merge(b.data);Net.snapConf();Net.snapMembers();
+  if(!Net.readOnly)Net.unify();
   startApp();
   if(Net.readOnly)showComingSoon();
 }
@@ -566,10 +558,34 @@ function showImport(b){
 /* 読み込んだ月を画面のデータに入れ、保存済みの状態として覚える */
 Net.merge=function(d){
   for(const k in d.months){S.months[k]=d.months[k];S.filled[k]=d.filled[k]||{};S.base[k]=d.base[k]||{};Net.loaded.add(k);
-    for(const no of Object.keys(S.months[k]))Net.rowSnap.set(k+'|'+no,Net.rowSig(k,no))}
+    for(const no of Object.keys(S.months[k]))Net.rowSnap.set(k+'|'+no,Net.rowSig(k,no));Net.unifyRows(k)}
   // 製造・出荷メモ（とうふ工房）
   for(const k in (d.dayMemo||{}))for(const o in d.dayMemo[k]){const key=o+'|'+k;S.dayMemo[key]=d.dayMemo[k][o]||{};Net.dmSnap.set(key,JSON.stringify(S.dayMemo[key]))}
 };
+/* ===== シフトを日本人・外国人で共通にする（2026年12月） =====
+   外国人用だったシフトは、終業時刻のあとに10分の休憩（例：17:00-17:10）が付いていた。これを外し、
+   外すと日本人用と同じになるものは日本人用にまとめ、同じものがないものは10分を外した共通のシフトに作り直す。
+   もとのシフトは legacy の印を付けて隠す（ボタン・選択肢には出ない）。UNIFY_FROM より前の月は、登録したときのまま残す。
+   UNIFY_FROM 以降の月は、読み込んだときに入っているシフトを置き換えて保存する（前の画面を開いたままの人が保存しても、次に開いたとき直る） */
+const UNIFY_FROM='2027-01',UNIFY_IDS=['【実習生1】08:00－17:00','【実習生2】06:00－15:00','【実習生3】07:00－16:00','【実習生4】10:00－19:00','【実習生6】19:00－28:00','【実習生7】21:00－30:00','作成 18:00-27:00'];
+Net.kmap=null;
+Net.unify=function(){
+  const t=x=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(x||'').trim());return m?+m[1]*60+ +m[2]:null};
+  const seg=b=>String(b||'').split('/').map(x=>x.split('-').map(t)).filter(x=>x.length===2&&x[0]!=null&&x[1]!=null);
+  const key=(k,L)=>t(k.s)+'-'+t(k.e)+'|'+L.map(x=>x.join('-')).sort().join('/');
+  S.alias=S.alias||{};
+  for(const id of UNIFY_IDS){const K=S.kinds.find(k=>k.id===id);if(!K||K.legacy)continue;
+    const e=t(K.e),L=seg(K.b),cut=L.filter(x=>x[0]<e);
+    let T=S.kinds.find(k=>k!==K&&!k.legacy&&!k.hidden&&key(k,seg(k.b))===key(K,cut));
+    if(!T){const p=x=>String(x||'').split(':').slice(0,2).join(':');
+      T=Object.assign({},K,{id:'共通 '+p(K.s)+'-'+p(K.e),b:String(K.b).split('/').filter(x=>t(x.split('-')[0])<e).join('/')});delete T.hidden;S.kinds.splice(S.kinds.indexOf(K),0,T)}
+    K.legacy=true;K.hidden=true;S.alias[id]=T.id}
+  const map={};S.kinds.forEach(k=>{if(k.legacy&&S.alias[k.id])map[k.id]=S.alias[k.id]});Net.kmap=map;
+  for(const o in S.deptKinds){const L=[...new Set(S.deptKinds[o].map(id=>map[id]||id))];if(JSON.stringify(L)!==JSON.stringify(S.deptKinds[o]))S.deptKinds[o]=L}
+  for(const no in (S.defk||{})){const [id,pat]=String(S.defk[no]).split('@');if(map[id])S.defk[no]=map[id]+(pat?'@'+pat:'')}
+  for(const k in S.months)Net.unifyRows(k);
+};
+Net.unifyRows=function(k){if(!Net.kmap||k<UNIFY_FROM)return;const M=S.months[k];for(const no in M)for(const d in M[no]){const v=M[no][d];if(Net.kmap[v[0]])v[0]=Net.kmap[v[0]]}};
 Net.rowSig=(k,no)=>JSON.stringify([(S.months[k]||{})[no]||{},(S.base[k]||{})[no]||null,!!(S.filled[k]||{})[no]]);
 Net.CONF=['kinds','deptKinds','hol','events','alias','pdfOff'];
 Net.snapConf=function(){for(const c of Net.CONF)Net.confSnap[c]=JSON.stringify(S[c]||null)};
@@ -730,13 +746,8 @@ function breaks(K){const segs=String(K.b||'').split('/').map(x=>x.split('-').map
 const endLabel=e=>ft(tm(e));
 function kindTip(K){const br=breaks(K);return `休憩 ${br.txt||'なし'}（計${br.min}分）`}
 const CIRC='②③④⑤⑥⑦⑧⑨';
-// 入力ボタンの下の表記：休憩60分＝日本人、70分＝外国人、それ以外は分数
-// シフトの区分：休憩70分＝外国人用、それ以外＝日本人用（入力ボタンの絞り込みに使う）
-const kindNat=k=>breaks(k).min===70?'fr':'jp';
-// 日本人・外国人の共通シフト（k.both）。どちらの人に入れても「用途違い」の印を付けない
-const kindOk=(K,no)=>!!K.both||kindNat(K)===natOf(no);
-const natTag=K=>K.both?'【日本人・外国人共通】':kindNat(K)==='fr'?'【外国人用】':'【日本人用】';
-const brLabel=k=>{if(k.both)return '共通';const m=breaks(k).min;return m===60?'日本人':m===70?'外国人':'休憩'+m+'分'};
+// シフトは日本人・外国人で共通（区分なし）。前の月に残っている、もとの外国人用シフト（legacy）は、いまの共通のシフトと同じものとして数える
+const canon=id=>{const K=kindById(id);return K&&K.legacy?(S.alias||{})[id]||id:id};
 /* シフト名を時刻にそろえる。開始・終了・休憩がすべて同じ種類は1つにまとめ、
    時刻が同じで休憩だけ違うものは「8:00-17:00②」のように番号を付ける（よく使う方が番号なし） */
 /* 使用頻度が低くて時刻がかぶっているシフトを整理する。
@@ -771,7 +782,7 @@ function normKinds(){
     S.alias=Object.assign(S.alias||{},alias);for(const a in S.alias)if(alias[S.alias[a]])S.alias[a]=alias[S.alias[a]];
   }
   S.kinds=S.kinds.filter(k=>keep.includes(k));
-  const byTime={};S.kinds.forEach(k=>{const key=tm(k.s)+'-'+tm(k.e)+'|'+kindNat(k);(byTime[key]=byTime[key]||[]).push(k)});
+  const byTime={};S.kinds.forEach(k=>{const key=tm(k.s)+'-'+tm(k.e)+'|'+(k.legacy?1:0);(byTime[key]=byTime[key]||[]).push(k)});
   for(const key in byTime){const g=byTime[key].sort((a,b)=>rank(b)-rank(a)),base=ft(tm(g[0].s))+'-'+endLabel(g[0].e);
     if(S.stableCodes){const used=new Set();const ok=k=>k.code&&k.code.startsWith(base)&&!used.has(k.code)&&(k.code===base||CIRC.includes(k.code.slice(base.length)));
       g.forEach(k=>{if(ok(k))used.add(k.code);else k.code=''});
@@ -813,9 +824,9 @@ function deptKinds(){
   if(!multi())return sortIds(deptKindsFor(org));
   const set=new Set();orgList(org).forEach(o=>deptKindsFor(o).forEach(id=>set.add(id)));return S.kinds.map(k=>k.id).filter(id=>set.has(id));
 }
-// 必ず入れるシフト：とうふ工房以外は外国人用の8:00-17:00（休憩70分）、どの部署もメンバーの平日の初期シフト
+// 必ず入れるシフト：メンバーの平日の初期シフト
 function mustKinds(org){
-  const ids=[];if(!org.includes('宮田とうふ工房')){const K=S.kinds.find(k=>!k.hidden&&tm(k.s)===480&&tm(k.e)===1020&&breaks(k).min===70);if(K)ids.push(K.id)}
+  const ids=[];
   S.members.filter(m=>m.org===org).forEach(m=>{const id=defKind(m.no);if(kindById(id)&&!ids.includes(id))ids.push(id)});
   return ids;
 }
@@ -839,10 +850,8 @@ function palItems(){
   // 「固定の人用」のシフトは入力ボタンに出さない（平日の初期シフトとしてだけ使う）
   // 「ボタン非表示」のシフトでも、k.btnOrgs に入っている部署では入力ボタンに出す
   const tv=tofuView();
-  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(!k.nobtn||(k.btnOrgs||[]).some(o=>inOrg(org,o)))&&(tv||nat==='all'||k.both||kindNat(k)===nat));
-  const gOf=k=>tv||k.both?'both':kindNat(k);
-  const ord=[...ks.filter(k=>gOf(k)==='jp'),...ks.filter(k=>gOf(k)==='fr'),...ks.filter(k=>gOf(k)==='both')];
-  return [...ord.map((k,i)=>({b:k.id,label:k.code,sub:tv?'休憩'+breaks(k).min+'分':brLabel(k),tip:tv?kindTip(k):natTag(k)+'\n'+kindTip(k),h:hueOf(k),st:kStyle(k),g:gOf(k),key:i<9?String(i+1):i===9?'0':''})),
+  const ks=deptKinds().map(kindById).filter(k=>!k.fixed&&(!k.nobtn||(k.btnOrgs||[]).some(o=>inOrg(org,o))));
+  return [...ks.map((k,i)=>({b:k.id,label:k.code,sub:'休憩'+breaks(k).min+'分',tip:kindTip(k),h:hueOf(k),st:kStyle(k),g:1,key:i<9?String(i+1):i===9?'0':''})),
     {b:'#Y',label:'年休',sub:'年次有給',key:'Y',lv:1},{b:'#K',label:'休出',sub:'休日出勤',key:'K',hk:1},{b:'所',label:'所定休',sub:'所定休日',key:'S'},{b:'法',label:'法定休',sub:'法定休日',key:'H'},
     ...(isMC(org)&&!tv?[{b:'#FS',label:'振出',sub:'振替出勤',fx:1,tip:'振替出勤の印を付けます（先にシフトを入れてから押す。もう一度押すと外れます）。シフト表と配布用PDFにだけ出ます'},{b:'#FK',label:'振休',sub:'振替休日',fx:1,tip:'振替休日にします（所定休日として数えます。もう一度押すと、ふつうの所定休日に戻ります）。シフト表と配布用PDFにだけ出ます'}]:[]),
     ...(tv?[{b:'#CH',label:'変更',sub:'変更の印',fx:1,tip:'シフトを変更したところに印を付けます（もう一度押すと外れます）。シフトや日数は変わりません。シフト表と配布用PDFにだけ出ます'}]:[]),
@@ -851,11 +860,10 @@ function palItems(){
 function renderPal(){
   document.body.classList.toggle('tofu',tofuView());
   const it=palItems();
-  const btn=x=>`<button data-b="${esc(x.b)}" class="${x.g==='fr'?'fr':''}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#e8590c;color:#e8590c;font-weight:800':x.fx?'border-color:#7048e8;color:#7048e8;font-weight:800':x.sup?'border-color:#0b7285;color:#0b7285;font-weight:800':''}">${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
-  const grp=(g,lab)=>{const L=it.filter(x=>x.g===g);return L.length?`<span class="pgp ${g}"><span class="pgl">${lab}</span>${L.map(btn).join('')}</span>`:''};
+  const btn=x=>`<button data-b="${esc(x.b)}" aria-pressed="${brush===x.b}" title="${esc(x.tip||x.sub)}" style="${x.h!=null?`${x.st};background-color:hsl(var(--h) var(--cs) calc(var(--cl) + var(--lo) * var(--ldir) * 1%))`:x.lv?'background:var(--lv)':x.hk?'border-color:#e8590c;color:#e8590c;font-weight:800':x.fx?'border-color:#7048e8;color:#7048e8;font-weight:800':x.sup?'border-color:#0b7285;color:#0b7285;font-weight:800':''}">${esc(x.label)}<small>${esc(x.sub)}</small>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`;
   $('#pal').innerHTML=`<span class="lb" title="選択中のボタンをもう一度押すと、選択が外れます（マスを押してもシフトは変わらず、選ぶだけになります）">入力</span>`+
-    (tofuView()?`<span class="pgp etc">${it.filter(x=>x.g).map(btn).join('')}</span>`:grp('jp','日本人用')+grp('fr','外国人用')+grp('both','共通'))+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
-    (brush!=='SEL'&&kindById(brush)&&tofuView()?`<span class="cur both">選択中：${esc(kindById(brush).code)}</span>`:brush!=='SEL'&&kindById(brush)?`<span class="cur ${kindById(brush).both?'both':kindNat(kindById(brush))}">選択中：${kindById(brush).both?'共通':kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'} ${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：シフトを入れたマスを押すと休日出勤になります（労働日数のアラートが消えます）。もう一度押すと元に戻ります</span>':brush==='#CH'?'<span class="cur chg">変更：押したマスに「変更」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':brush==='#OE'?'<span class="cur sup">応援：押したマスに「CNC2への応援」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':'');
+    `<span class="pgp etc">${it.filter(x=>x.g).map(btn).join('')}</span>`+`<span class="pgp etc">${it.filter(x=>!x.g).map(btn).join('')}</span>`+
+    (brush!=='SEL'&&kindById(brush)?`<span class="cur both">選択中：${esc(kindById(brush).code)}</span>`:brush==='#K'?'<span class="cur hw">休出：シフトを入れたマスを押すと休日出勤になります（労働日数のアラートが消えます）。もう一度押すと元に戻ります</span>':brush==='#CH'?'<span class="cur chg">変更：押したマスに「変更」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':brush==='#OE'?'<span class="cur sup">応援：押したマスに「CNC2への応援」の印が付きます（配布用PDFにも出ます）。もう一度押すと外れます</span>':'');
 }
 // 選択中のボタンをもう一度押すと選択が外れる（マスを押しても選ぶだけ）
 $('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=brush===b.dataset.b?'SEL':b.dataset.b;renderPal()});
@@ -874,8 +882,8 @@ function cellInner(v,no){
   const [k,,lv]=v;
   if(lv){const t=/時間/.test(lv)?'時休':/半/.test(lv)?'半休':/年休/.test(lv)?'年休':lv.slice(0,2);return {cls:'lv',html:esc(t),title:lv+(kindById(k)?'\n予定 '+kindTip(kindById(k)):'')}}
   const K=kindById(k);
-  if(K){const [a,b]=K.code.split('-'),kn=kindNat(K),tf=tofuNo(no),mis=no!=null&&!tf&&!kindOk(K,no),hk=v[6]||'';
-    return {cls:'k t2'+(kn==='fr'&&!tf?' fr':'')+(mis?' mis':'')+(hk?' hwk'+(hk==='法'?' hwl':''):'')+(!hk&&fxOf(v)==='振出'?' fxw':''),style:kStyle(K,multi()&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">休出</i>`:fxOf(v)==='振出'?'<i class="hwb fx">振出</i>':''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:fxOf(v)==='振出'?'【振替出勤】\n':'')+(tf?'':natTag(K)+'\n')+kindTip(K)+(mis?`\n※この人は${natOf(no)==='fr'?'外国人':'日本人'}です。${kn==='fr'?'外国人用':'日本人用'}のシフトになっています`:'')}}
+  if(K){const [a,b]=K.code.split('-'),hk=v[6]||'';
+    return {cls:'k t2'+(hk?' hwk'+(hk==='法'?' hwl':''):'')+(!hk&&fxOf(v)==='振出'?' fxw':''),style:kStyle(K,multi()&&no!=null?memOrg(no):org),html:`${esc(a)}<br>${esc(b).replace(/([②-⑨])/,'<small class="vm">$1</small>')}`+(hk?`<i class="hwb ${hk==='法'?'leg':''}">休出</i>`:fxOf(v)==='振出'?'<i class="hwb fx">振出</i>':''),title:(hk?`【休日出勤・${hk==='法'?'法定休日':'所定休日'}】（${hkHours(v,K)}時間）\n`:fxOf(v)==='振出'?'【振替出勤】\n':'')+kindTip(K)}}
   return null;
 }
 function cellHTML(m,d,H){
@@ -980,8 +988,8 @@ function render(){
       for(let d=1;d<=N;d++){const n=tm1.filter(m=>{const v=cell(m.no,d),K=kindById(v[0]);return K&&!v[2]&&(tm(K.s)===420||tm(K.s)===480)}).length;h+=`<td><b>${n||''}</b></td>`}
       h+='<td colspan="4" class="sumfill"></td></tr>'}
   }else{
-  for(const id of deptKinds()){const K=kindById(id);const row=[];let any=0;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return v[0]===id&&!v[2]}).length;any+=n;row.push(`<td>${n||''}</td>`)}
-    if(any)h+=`<tr><th class="nm">${esc(K.code)}${kindNat(K)==='fr'&&!tofuView()?'（外）':''} の人数</th>${row.join('')}<td colspan="4" class="sumfill"></td></tr>`}
+  for(const id of deptKinds()){const K=kindById(id);const row=[];let any=0;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return canon(v[0])===id&&!v[2]}).length;any+=n;row.push(`<td>${n||''}</td>`)}
+    if(any)h+=`<tr><th class="nm">${esc(K.code)} の人数</th>${row.join('')}<td colspan="4" class="sumfill"></td></tr>`}
   h+=`<tr><th class="nm">出勤の合計</th>`;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return kindById(v[0])&&!v[2]}).length;h+=`<td><b>${n||''}</b></td>`}h+='<td colspan="4" class="sumfill"></td></tr>';
   }
   $('#g').innerHTML=h+'</tfoot>';
@@ -1069,7 +1077,7 @@ function tofuNb(el,dx,dy){
   if(dx){const R=[...el.closest('tr').querySelectorAll('.c.ts')];return R[R.indexOf(el)+dx]||null}
   const C=[...$('#g').querySelectorAll(`.c.ts[data-k="${el.dataset.k}"][data-d="${el.dataset.d}"]`)];return C[C.indexOf(el)+dy]||null}
 function begin(){group=[]}
-function end(){if(group&&group.length)redo=[];if(group&&group.mis)toast(`${kindNat(kindById(brush))==='fr'?'日本人':'外国人'}の人に${kindNat(kindById(brush))==='fr'?'外国人用':'日本人用'}のシフトを入れました（${group.mis.size}日）。紫の点線の枠で表示しています`);if(group&&(group.legal||group.legalSkip)){const f=L=>L.slice(0,3).join('、')+(L.length>3?` ほか${L.length-3}件`:'');const t=[];
+function end(){if(group&&group.length)redo=[];if(group&&(group.legal||group.legalSkip)){const f=L=>L.slice(0,3).join('、')+(L.length>3?` ほか${L.length-3}件`:'');const t=[];
     if(group.legal)t.push(`法定休日に出勤を入れたので、同じ週の所定休を法定休日に変えました（${f(group.legal)}）`);
     if(group.legalSkip)t.push(`法定休日は足りているので、ほかの日を法定休日にはしていません（${f(group.legalSkip)}）`);
     toast(t.join('　'))}if(group&&group.length){hist.push({mk,g:group});if(hist.length>200)hist.shift()}group=null;save();render()}
@@ -1128,7 +1136,7 @@ const kidOf=id=>{id=(S.alias||{})[id]||id;return kindById(id)?id:''};
 // とうふ工房の人の1週間の決まり（日〜土）。決まりのない人・出勤日を選んだ人は null
 function weekPat(no,k){if(no==null||patOf(no)||!isTofuMem(no))return null;const T=TOFU_WEEK[no];if(!T||(k&&T.from&&k<T.from))return TOFU_BASE;return T.w||TOFU_BASE}
 const weekPatLabel=no=>{const w=weekPat(no);if(!w)return '';return w.map((t,i)=>t==='法'?WD[i]+'＝法定休':t==='所'?WD[i]+'＝所定休':t?WD[i]+'＝'+((kindById(kidOf(t))||{}).code||t):'').filter(Boolean).join('・')};
-function stdKind(no){if(TOFU_WEEK[no]&&isTofuMem(no)){const t=kidOf(TOFU_WEEK[no].k);if(t)return t}let id=+no>=5000?'【実習生1】08:00－17:00':'通常';id=(S.alias||{})[id]||id;return kindById(id)?id:'通常'}
+function stdKind(no){if(TOFU_WEEK[no]&&isTofuMem(no)){const t=kidOf(TOFU_WEEK[no].k);if(t)return t}return '通常'}
 /* 個人の設定は S.defk に「シフトID」または「シフトID@出勤日」の形で持つ
    @we＝土日出勤・月曜が法定休日・火〜金は所定休日　／　@m4＝火〜金出勤（週4日）・月曜と土曜は所定休日・日曜は法定休日 */
 const PATS={we:'土日（月曜＝法定休日）',m4:'火〜金（月曜休みの週4日）'};
@@ -1241,7 +1249,7 @@ function applyBrush0(no,d,b){
     return put(no,d,cur[0],'','','',undefined,type);
   }
   const hk=kindById(b)&&cur[6]&&kindById(cur[0])?cur[6]:'';   // 休日出勤のマスは、シフトを塗り替えても休日出勤のまま
-  const K=kindById(b);if(K&&!kindOk(K,no)&&group&&!tofuNo(no))(group.mis=group.mis||new Set()).add(no+'_'+d);
+  const K=kindById(b);
   if(b==='#Y'){let k=cur[0];if(!kindById(k)||cur[6])k=defKind(no);put(no,d,k,'','年休',undefined,undefined,'');return}
   if(b==='')return put(no,d,'','','','',undefined,'');
   if(b==='所'||b==='法')return put(no,d,b,'','',undefined,undefined,'');   // 休日にしたら残業は消す（休出時間は残す）
@@ -1387,7 +1395,7 @@ g.addEventListener('paste',e=>{
   if(e.target.matches('input,textarea')||!sel||tofuView())return;
   if(gridRO()){e.preventDefault();roToast();return}
   const txt=(e.clipboardData||window.clipboardData).getData('text');if(!txt)return;e.preventDefault();
-  const byCode={};S.kinds.forEach(k=>{if(!k.hidden)byCode[k.code+'|'+kindNat(k)]=k.id});const pick=(v,no)=>byCode[v+'|'+natOf(no)]||byCode[v+'|jp']||byCode[v+'|fr'];
+  const byCode={};S.kinds.forEach(k=>{if(!k.hidden)byCode[k.code]=k.id});const pick=v=>byCode[v];
   const ids=members(false).map(m=>m.no);let i=ids.indexOf(sel.no),n=0,skip=0;
   begin();
   for(const r of txt.replace(/\r/g,'').replace(/\n$/,'').split('\n')){
@@ -1768,9 +1776,9 @@ function exportCsv(sel,part,from,to){
 function renderSide(){
   renderEvents();
   $('#memOrg').textContent=orgLabel();
-  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(dn(m.name))}${multi()?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}${kindById(stdKind(m.no))&&kindNat(kindById(stdKind(m.no)))==='fr'?'・外国人用':''}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}${kindNat(k)==='fr'?'（外国人用）':''}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">${weekPat(m.no)?esc('とうふ工房の決まり（'+weekPatLabel(m.no)+'）'):'平日（月〜金）'}</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
+  $('#memBody').innerHTML=members(true).map(m=>`<tr data-no="${esc(m.no)}"><td>${esc(m.no)}</td><td>${esc(dn(m.name))}${multi()?`<div class="small">${esc(shortOrg(m.org))}</div>`:''}</td><td><select class="dk" aria-label="${esc(m.name)} 平日の初期シフト"><option value="">標準（${esc(kindById(stdKind(m.no))?.code||'')}）</option>${(()=>{const ids=new Set(deptKindsFor(m.org));S.kinds.forEach(k=>{if(k.fixed||k.nobtn)ids.add(k.id)});const cur=defId(m.no);if(cur)ids.add(cur);return S.kinds.filter(k=>ids.has(k.id)&&!k.hidden).map(k=>`<option value="${esc(k.id)}" ${cur===k.id?'selected':''}>${esc(k.code)}</option>`).join('')})()}</select></td><td><select class="pt" aria-label="${esc(m.name)} 出勤日"><option value="">${weekPat(m.no)?esc('とうふ工房の決まり（'+weekPatLabel(m.no)+'）'):'平日（月〜金）'}</option>${Object.keys(PATS).map(p=>`<option value="${p}" ${patOf(m.no)===p?'selected':''}>${PATS[p]}</option>`).join('')}</select></td><td><button class="mrm" title="シフト表から外す（退職・異動など）">外す</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">メンバーがいません</td></tr>';
   const use=new Set(deptKinds());
-  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${multi()?'disabled title="部署を1つ選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><input type="checkbox" class="nb" ${k.nobtn?'checked':''} title="入力ボタンに出さない（初期シフトとしてだけ使う。その人はシフト表に出る）" aria-label="${esc(k.code)}を入力ボタンに出さない"></td><td><span class="chip ${kindNat(k)}" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span>${kindNat(k)==='fr'?'<span class="frt">外国人用</span>':''}</td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td><td><button type="button" class="kdel" style="padding:2px 8px;font-size:12px" title="このシフトを削除（入力済みの日はそのまま残ります）">削除</button></td></tr>`).join('');
+  $('#kindBody').innerHTML=S.kinds.map((k,i)=>k.hidden?'':`<tr data-i="${i}"><td><input type="checkbox" class="u" ${use.has(k.id)?'checked':''} ${multi()?'disabled title="部署を1つ選ぶと変更できます"':''} aria-label="${esc(k.code)}を使う"></td><td><input type="checkbox" class="fx" ${k.fixed?'checked':''} title="入力ボタンに出さない（固定の人の初期シフト用）" aria-label="${esc(k.code)}を固定用にする"></td><td><input type="checkbox" class="nb" ${k.nobtn?'checked':''} title="入力ボタンに出さない（初期シフトとしてだけ使う。その人はシフト表に出る）" aria-label="${esc(k.code)}を入力ボタンに出さない"></td><td><span class="chip" style="${kStyle(k)}" title="${esc(kindTip(k))}">${esc(k.code)}</span></td><td><input type="text" class="s" value="${esc(k.s)}" style="width:66px"></td><td><input type="text" class="e" value="${esc(k.e)}" style="width:76px"></td><td><input type="text" class="b" value="${esc(k.b)}" style="min-width:230px"></td><td><button type="button" class="kdel" style="padding:2px 8px;font-size:12px" title="このシフトを削除（入力済みの日はそのまま残ります）">削除</button></td></tr>`).join('');
   $('#holTxt').value=S.hol.map(h=>h[0]+(h[1]?' '+h[1]:'')).join('\n');
 }
 $('#memBody').addEventListener('change',e=>{const tr=e.target.closest('tr[data-no]');if(!tr)return;
@@ -1798,7 +1806,7 @@ $('#btnAddKind').onclick=()=>{
     <div class="small" id="nkErr" style="color:var(--critical);min-height:18px;margin-top:6px"></div>
     <div style="display:flex;gap:8px"><button class="primary" id="nkGo">作成する</button><button id="nkCancel">キャンセル</button></div>`);
   const info=()=>{const s=$('#nkS').value.trim(),e=$('#nkE').value.trim(),b=$('#nkB').value.trim();if(tm(s)==null||tm(e)==null){$('#nkInfo').textContent='';return}
-    const br=breaks({b}),span=tm(e)-tm(s);$('#nkInfo').textContent=`拘束 ${ft(span)}・休憩 ${br.min}分・実働 ${ft(span-br.min)}`+(br.min===60?'（日本人）':br.min===70?'（外国人）':'')};
+    const br=breaks({b}),span=tm(e)-tm(s);$('#nkInfo').textContent=`拘束 ${ft(span)}・休憩 ${br.min}分・実働 ${ft(span-br.min)}`};
   ['#nkS','#nkE','#nkB'].forEach(x=>$(x).addEventListener('input',info));
   $('#nkCancel').onclick=closeModal;
   $('#nkGo').onclick=()=>{
@@ -1806,7 +1814,7 @@ $('#btnAddKind').onclick=()=>{
     if(tm(s)==null||tm(e)==null){$('#nkErr').textContent='開始・終了は「8:00」の形で入力してください';return}
     if(tm(e)<=tm(s)){$('#nkErr').textContent='終了は開始より後にしてください（日をまたぐ場合は 28:00 のように入力）';return}
     if(b&&!b.split('/').every(x=>/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(x)&&tm(x.split('-')[0])<tm(x.split('-')[1]))){$('#nkErr').textContent='休憩は「12:00-12:45」の形で、複数なら「/」で区切って入力してください';return}
-    const same=S.kinds.find(k=>tm(k.s)===tm(s)&&tm(k.e)===tm(e)&&nb(k.b)===nb(b));
+    const same=S.kinds.find(k=>!k.legacy&&tm(k.s)===tm(s)&&tm(k.e)===tm(e)&&nb(k.b)===nb(b));
     if(same&&!same.hidden){$('#nkErr').textContent=`同じ時刻・休憩のシフト「${same.code}」がすでにあります`;return}
     const fx=$('#nkFx').checked,nbt=$('#nkNb').checked;
     if(same){same.hidden=false;if(fx)same.fixed=true;else delete same.fixed;if(nbt)same.nobtn=true;else delete same.nobtn;document.querySelectorAll('.nkO:checked').forEach(c=>{const o=c.value;const cur=deptKindsFor(o);if(!cur.includes(same.id))S.deptKinds[o]=[...cur,same.id]});save();closeModal();render();renderSide();toast(`シフト「${same.code}」を作成しました`);return}
@@ -1852,7 +1860,7 @@ function importRows(rows,name){
       else if(kb==='所定休日'||kb==='振替休日')v=['所','',''];
       else{
         const pat=g(r,'共通シフトパターン(フル)名称'),s=g(r,'予定開始時刻'),e=g(r,'予定終了時刻');
-        const b=g(r,'休憩予定時刻'),same=x=>tm(x.s)===tm(s)&&tm(x.e)===tm(e)&&nb(x.b)===nb(b);
+        const b=g(r,'休憩予定時刻'),same=x=>!x.legacy&&tm(x.s)===tm(s)&&tm(x.e)===tm(e)&&nb(x.b)===nb(b);
         // パターン名・時刻・休憩がすべて一致する種類 → 時刻と休憩が一致する種類 → なければ新しく追加
         let K=pat&&S.kinds.find(x=>x.pat===pat&&same(x));
         if(!K)K=S.kinds.find(x=>!x.pat&&same(x))||S.kinds.find(same);
@@ -1911,8 +1919,8 @@ $('#evBody').addEventListener('click',e=>{const b=e.target.closest('.evDel');if(
 /* ===== 配布用PDF：部署のシフト表をA4横1枚に（Excelの MASUDA WORK SCHEDULE と同じ形） ===== */
 const WDE=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const LET='ABCDEFGHIJKLMNOQRSTUVWXYZ';   // P は年休（Paid Day Off）に使うので除く
-// 予定の実働時間。外国人用の休憩70分は勤怠登録のための形なので、日本人と同じ60分として数える
-const workMin=K=>tm(K.e)-tm(K.s)-(kindNat(K)==='fr'?60:breaks(K).min);
+// 予定の実働時間。前の月に残っている、もとの外国人用シフト（legacy。休憩70分）は、終業後の10分を除いた60分として数える
+const workMin=K=>tm(K.e)-tm(K.s)-(K.legacy?60:breaks(K).min);
 // 休日出勤の時間：シフトから出した自動の時間。v[4] に手で入れた時間があればそちらを使う
 const hkAuto=K=>Math.round(workMin(K)/6)/10;
 const hkHours=(v,K)=>(v[4]??'')!==''?+v[4]:hkAuto(K);
