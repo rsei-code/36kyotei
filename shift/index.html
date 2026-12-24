@@ -927,6 +927,9 @@ function tofuTarget(no,k){
   for(let d=1;d<=N;d++){const w=new Date(y,mo-1,d).getDay();if(w===0)sun++;else if(w!==6&&!H.has(d))wd++}
   return isTofuStd(no)?{w:wd,h:sun}:{w:N-10,h:sun};
 }
+// ＣＮＣの下の集計（画面と配布用PDFで共通）：チーム t（'1'・'2'）の外国人で、7:00と8:00に始まるシフトの人数を日ごとに（年休の人は数えない）
+function cncCounts(t){const L=S.members.filter(m=>isCNC(m.org)&&m.org.includes('ＣＮＣ'+t)&&natOf(m.no)==='fr'&&(!isFixed(m.no)||showFixed()));
+  return Array.from({length:nd()},(_,i)=>L.filter(m=>{const v=cell(m.no,i+1),K=kindById(v[0]);return K&&!v[2]&&(tm(K.s)===420||tm(K.s)===480)}).length)}
 function render(){
   if(!mKeep){mset=new Set();manc=null}
   shadeCache={};if(!NATS().some(x=>x[0]===nat))nat='all';   // 部署を変えて、使えない絞り込みになったら全員に戻す
@@ -983,11 +986,10 @@ function render(){
   if(isCNC(org)){
     // ＣＮＣ1・2チーム：どちらのチームを表示中でも、7:00始まりと8:00始まりの外国人（5000番以降）を合わせた人数を、CNC1・CNC2のチームごとに1行ずつ出す（年休の人は数えない）。
     // 表との境目が分かるように、上に見出しの帯を入れる
-    const cm=S.members.filter(m=>isCNC(m.org)&&natOf(m.no)==='fr'&&(!isFixed(m.no)||showFixed()));
     h+=`<tr class="cnch"><th class="nm">外国人の人数</th><td colspan="${N}"><span>7:00～と8:00～スタートの合計（日本人・年休の人は入れていません）</span></td><td colspan="4" class="sumfill"></td></tr>`;
-    for(const t of ['1','2']){const tm1=cm.filter(m=>m.org.includes('ＣＮＣ'+t));
+    for(const t of ['1','2']){const cn=cncCounts(t);
       h+=`<tr class="cnct" title="CNC${t}チームの、7:00と8:00に始まるシフトの外国人の合計人数（年休の人は数えません）"><th class="nm">CNC${t}<small>7:00～＋8:00～</small></th>`;
-      for(let d=1;d<=N;d++){const n=tm1.filter(m=>{const v=cell(m.no,d),K=kindById(v[0]);return K&&!v[2]&&(tm(K.s)===420||tm(K.s)===480)}).length;h+=`<td><b>${n||''}</b></td>`}
+      for(let d=1;d<=N;d++){const n=cn[d-1];h+=`<td><b>${n||''}</b></td>`}
       h+='<td colspan="4" class="sumfill"></td></tr>'}
   }else{
   for(const id of deptKinds()){const K=kindById(id);const row=[];let any=0;for(let d=1;d<=N;d++){const n=ms.filter(m=>{const v=cell(m.no,d);return canon(v[0])===id&&!v[2]}).length;any+=n;row.push(`<td>${n||''}</td>`)}
@@ -1957,7 +1959,7 @@ function sheetHTML(o){
   let night='';if(isMC(o)){try{night=nightRowHTML(all,N)}catch(e){console.error(e);setTimeout(()=>toast('夜勤の行を作れませんでした（PDFは夜勤の行なしで作ります）：'+e.message),3000)}}
   // 1人2段（上：シフト、下：残業・休出の時間）。1人分の高さをページに収まるように決める
   // 人数が多くて入りきらないときは、PDFにするときにページ全体を縮小して1枚に収める
-  const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0)-(isCNC(o)?24:0))/Math.max(ms.length,1)));
+  const per=Math.min(46,Math.floor((590-(evs.length?34+half*17:0)-(night?30:0)-(band?teams.length*15:0)-(isCNC(o)?24+54:0))/Math.max(ms.length,1)));
   const otH=Math.max(12,Math.min(15,Math.round(per*.32))),rowH=Math.max(25,per-otH);
   // 氏名が長いときは、欄に入るように文字を小さくする
   const nameFs=s=>{const w=[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:c===' '?.3:.7),0);return Math.max(6.5,Math.min(11.5,Math.floor(109/w*2)/2))};
@@ -1987,6 +1989,9 @@ function sheetHTML(o){
     h+=`<tr style="height:${rowH}px">${nameCell(m.name)}${a}${vals.map((x,i)=>`<td class="r ${i?'':'r0'} ${SUMCOLS[i].cls}">${x}</td>`).join('')}</tr>`;
     h+=`<tr class="b" style="height:${otH}px"><td class="n n2"><span>残業・休出</span>${esc(m.no)}</td>${b}${SUMCOLS.map((c,i)=>`<td class="r ${i?'':'r0'}"></td>`).join('')}</tr>`;
   }
+  // ＣＮＣ：画面の下の集計と同じ人数（PDFに載せる人の選択とは関係なく、チーム全員で数える）
+  if(isCNC(o)){h+=`<tr class="ch"><td colspan="${N+1+SUMCOLS.length}">外国人の人数（7:00～と8:00～スタートの合計。年休の人は入れていません）<small>Number of people starting at 7:00 and 8:00 (excluding paid day off)</small></td></tr>`;
+    for(const t of ['1','2'])h+=`<tr class="ct"><td class="n">CNC${t}<small>7:00～＋8:00～</small></td>${cncCounts(t).map((n,i)=>`<td class="${dow(i+1)===0||dow(i+1)===6||H.has(i+1)?'z':''}">${n||''}</td>`).join('')}<td class="r r0" colspan="${SUMCOLS.length}"></td></tr>`}
   h+='</tbody></table>';
   const fxJ=(usedFx.has('振出')?'、振出＝振替出勤':'')+(usedFx.has('振休')?'、振休＝振替休日':''),fxE=(usedFx.has('振出')?', 振出 = substitute work day':'')+(usedFx.has('振休')?', 振休 = substitute holiday':'');
   // ＣＮＣ1・2チーム：印と記号の意味を、表の上に日本語と英語で載せる（下の説明からは重なる分を外す）
@@ -2027,6 +2032,8 @@ const SHEET_CSS=`.sp{width:1123px;min-height:794px;padding:26px 30px;background:
 .nt .r{font-size:10.5px;font-weight:700;letter-spacing:-.03em}.nt thead th.r{font-size:8px;letter-spacing:-.05em}.nt .r0{border-left:1px solid #77756e}.nt td.r.ot{color:#c92a2a}
 .nt tbody tr:not(.b) td.r{border-bottom:0;vertical-align:bottom}
 .nt tr.tm td{height:15px;text-align:left;padding:0 5px;font-size:9.5px;font-weight:800;line-height:1;background:#eef2fb;border-bottom:1px solid #77756e}
+.nt tr.ch td{height:17px;text-align:left;padding:0 5px;font-size:9.5px;font-weight:800;line-height:1;background:#dbe7f7;color:#1b3f73;border-top:2px solid #2a5ea8;border-bottom:1px solid #77756e}.nt tr.ch small{font-size:8px;font-weight:500;margin-left:8px}
+.nt tr.ct td{height:18px;font-size:11.5px;font-weight:800;line-height:1;color:#111;border-bottom:1px solid #77756e!important}.nt tr.ct td.n{font-size:11px}.nt tr.ct small{font-size:7.5px;font-weight:500;color:#66645d;margin-left:4px}
 .ngt{margin-top:2px}.ngt td{height:24px;border:1px solid #888!important}.ngt td.ngl{text-align:left;padding:0 5px;font-size:9.5px;font-weight:700;line-height:1.1;background:#f2f2f2}.ngt td.ngl small{display:block;font-size:7.5px;font-weight:500;color:#555}
 .ngt td.ngc{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.15;padding:0 2px;background:#eef2fb}.ngt td.ngc.nar{font-size:7.5px;letter-spacing:-.03em}.ngt td.ngf{border:0!important}
 .ft{margin-top:auto;font-size:9px;line-height:1.35;color:#555}.ft div+div{margin-top:1px}.t2 .mk{margin-left:auto;font-size:11px;color:#444;white-space:nowrap}
