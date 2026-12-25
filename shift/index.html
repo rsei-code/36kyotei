@@ -476,6 +476,8 @@ const API_URL='https://script.google.com/macros/s/AKfycby3AT8zW9LmYXrReV3V9yZB1o
    true の間は、現場の人がログインすると「Coming soon」を表示し、操作・保存はできない（人事はふだんどおり使える）。
    部署への確認が済んだら false に変えるだけで、現場の人も使えるようになる。 */
 const GENBA_LOCK=false;
+// いちばん古い月は2026年12月。それより前の月は読み込まない・持たない・開かない
+const MIN_MK='2026-12';
 const TOKEN_KEY='masuda_token';   // 36協定レポートと共通。同じ rsei-code.github.io の中なら、片方でログインすればもう片方も入れる
 const Net={token:null,user:null,admin:false,loaded:new Set(),rowSnap:new Map(),confSnap:{},memSnap:new Map(),dmSnap:new Map(),timer:null,inflight:false,again:false,state:'saved',onLogin:null};
 function tokGet(){try{return localStorage.getItem(TOKEN_KEY)}catch(e){return null}}
@@ -525,8 +527,8 @@ async function boot(){
   let ui={};try{ui=JSON.parse(localStorage.getItem('shift_ui')||'{}')||{}}catch(e){}
   const n=new Date(),p2=x=>String(x).padStart(2,'0');
   const add=(k,i)=>{let y=+k.slice(0,4),m=+k.slice(5)+i;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+p2(m)};
-  let mk=ui.mk||add(n.getFullYear()+'-'+p2(n.getMonth()+1),1);if(mk<'2026-11')mk='2026-11';
-  let b;try{b=await api('shiftBoot',t,[add(mk,-1),mk,add(mk,1)])}catch(e){if(e.message!=='SESSION_EXPIRED'){document.getElementById('boot').textContent=e.message}return}
+  let mk=ui.mk||add(n.getFullYear()+'-'+p2(n.getMonth()+1),1);if(!(mk>=MIN_MK))mk=MIN_MK;
+  let b;try{b=await api('shiftBoot',t,[add(mk,-1),mk,add(mk,1)].filter(k=>k>=MIN_MK))}catch(e){if(e.message!=='SESSION_EXPIRED'){document.getElementById('boot').textContent=e.message}return}
   Net.user=b.user;Net.admin=b.admin;
   document.getElementById('boot').style.display='none';
   if(b.empty){showImport(b);return}
@@ -549,7 +551,7 @@ function showComingSoon(){
 function showImport(b){
   const el=document.createElement('div');el.className='impcard';
   if(!b.admin){el.innerHTML='<h2>シフト作成</h2><p>まだ初期設定が済んでいません。人事・労務の担当者にお問い合わせください。</p>';document.querySelector('main').replaceWith(el);return}
-  el.innerHTML='<h2>初期データの取り込み</h2><p>シフト用のシートが空です。お渡しした「シフト初期データ.json」を選んでください（メンバー・シフトの種類・会社休日・2026年11月〜12月のシフト）。</p><input type="file" id="impFile" accept=".json,application/json"><p class="small" id="impMsg"></p>';
+  el.innerHTML='<h2>初期データの取り込み</h2><p>シフト用のシートが空です。お渡しした「シフト初期データ.json」を選んでください（メンバー・シフトの種類・会社休日・2026年12月からのシフト）。</p><input type="file" id="impFile" accept=".json,application/json"><p class="small" id="impMsg"></p>';
   document.querySelector('main').replaceWith(el);
   document.getElementById('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const msg=document.getElementById('impMsg');
     try{const seed=JSON.parse(await f.text());msg.textContent='取り込み中…（1分ほどかかります）';const r=await api('shiftImport',Net.token,seed);msg.textContent=`取り込みました（メンバー${r.members}名・シフト${r.rows}件）。画面を開き直します…`;setTimeout(()=>location.reload(),1200)}
@@ -595,7 +597,7 @@ Net.memSig=m=>JSON.stringify([m.name,m.kana||'',m.org,(S.defk||{})[m.no]||'']);
 Net.snapMembers=function(){Net.memSnap=new Map(S.members.map(m=>[m.no,Net.memSig(m)]))};
 /* まだ読み込んでいない月を取りに行く（前後の月も：週6日のチェックと前月コピーに使う） */
 Net.ensure=async function(ks){
-  const need=ks.filter(k=>k>='2026-11'&&!Net.loaded.has(k));if(!need.length)return true;
+  const need=ks.filter(k=>k>=MIN_MK&&!Net.loaded.has(k));if(!need.length)return true;
   await Net.flush();
   Net.setState('load');
   try{Net.merge(await api('shiftMonths',Net.token,need));Net.setState(Net.dirty()?'dirty':'saved');return true}
@@ -677,8 +679,7 @@ const ymd=(y,m)=>y+'-'+String(m).padStart(2,'0');
 const addMonth=(k,n)=>{let [y,m]=k.split('-').map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return ymd(y,m)};
 const mlabel=k=>+k.slice(0,4)+'年'+(+k.slice(5))+'月';
 const ndOf=k=>new Date(+k.slice(0,4),+k.slice(5),0).getDate();
-// いちばん古い月は2026年11月。それより前の月は持たない・開かない
-const MIN_MK='2026-11';
+// MIN_MK（いちばん古い月）より前の月は持たない・開かない
 for(const k of Object.keys(S.months))if(k<MIN_MK){delete S.months[k];delete S.filled[k];delete S.base[k]}
 let mk=S.ui.mk||(()=>{const n=new Date();return addMonth(ymd(n.getFullYear(),n.getMonth()+1),1)})();
 if(mk<MIN_MK)mk=MIN_MK;
@@ -1619,6 +1620,8 @@ addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.matches('inp
 /* ===== チェック ===== */
 function span(v){const K=kindById(v[0]);if(!K||v[2])return null;const s=tm(K.s),e=tm(K.e);return s==null||e==null?null:[s,e<=s?e+1440:e]}
 function computeIssues(){const r=checkMembers(members(false));issues=r.issues;week6=r.week6;computeIssues.list=r.list}
+// 週6日勤務のチェックは、2026年12月26日（土）〜2027年1月1日（金）の週から始める
+const W6_FROM=new Date(2026,11,26);
 // 指定した人たちの、表示中の月のチェック（勤務間隔・労働日数と法定休日数のズレ・週6日勤務）
 function checkMembers(ms){
   const issues={},week6={},list=[];const N=nd(),pk=addMonth(mk,-1),pN=ndOf(pk);
@@ -1640,7 +1643,7 @@ function checkMembers(ms){
     // 週6日勤務（土曜起算の土〜金。休日出勤は数えない）。
     // 月をまたぐ週：月初の週は前月の分もさかのぼって数え、月末の週は末日までで数える（翌月の分は、翌月の画面で前月とあわせて判定する）
     const [y,mo]=mk.split('-').map(Number);const s0=new Date(y,mo-1,1);s0.setDate(1-((s0.getDay()+1)%7));
-    for(const s=new Date(s0);s<=new Date(y,mo-1,N);s.setDate(s.getDate()+7)){
+    for(const s=new Date(s0);s<=new Date(y,mo-1,N);s.setDate(s.getDate()+7)){if(s<W6_FROM)continue;
       let cnt=0,sixth=0;const days=[];
       for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);const k=ymd(x.getFullYear(),x.getMonth()+1);days.push(x);if(k>mk)continue;
         const cv=cell(m.no,x.getDate(),k);if(kindById(cv[0])&&!cv[6]){cnt++;if(cnt===6&&k===mk)sixth=x.getDate()}}
@@ -1916,7 +1919,7 @@ $('#evAdd').onclick=()=>{
   const no=$('#evWho').value,ev=$('#evName').value.trim(),from=$('#evFrom').value,to=$('#evTo').value,time=$('#evTime').value.trim();
   if(!no||!ev||!from){toast('氏名・イベント・日付を入れてください');return}
   if(to&&to<from){toast('期間の終わりは、始まりより後の日にしてください');return}
-  if(from<MIN_MK+'-01'){toast('2026年11月より前の日付は入れられません');return}
+  if(from<MIN_MK+'-01'){toast(mlabel(MIN_MK)+'より前の日付は入れられません');return}
   S.events.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),no,ev,from,to:to&&to!==from?to:'',time});
   save();$('#evName').value='';$('#evTo').value='';$('#evTime').value='';render();renderEvents();toast('イベントを追加しました');
 };
